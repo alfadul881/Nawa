@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import re
 import time
 from dataclasses import dataclass, field
 
@@ -27,12 +28,16 @@ You operate real consumer websites to accomplish one research TASK and report ve
 How you work:
 - Each turn you get the TASK, your progress log, your notes, findings so far, and a fresh snapshot of the current page:
   numbered interactive elements like [12] button "Book" plus visible text. Element ids change after every action.
-- Call one browser action per turn (you may add record_finding / note calls alongside it). Then you see the result.
+- You may chain up to 3 browser actions in one turn when they act on the same page (e.g. pick a city, then press
+  Select); actions after a navigation are skipped. Add record_finding / note calls freely.
 - Discover how the site works yourself: navigation menus, search boxes, filters, date pickers, cinema/location selectors,
   "show times" pages, seat maps. Close cookie banners and pop-ups that block the page. Prefer the English UI if offered.
 - Take the shortest path to the facts: a movie/venue page often lists all showtimes by location and date; site search
   and filters beat browsing menus; a URL pattern you have seen can be edited directly.
 - If the page STATUS is LOADING, wait. If an element is missing, use find_text, scroll, or look (screenshot).
+- Seat maps: seats are often text-less elements with a color=... state. Use look to read the legend (which colour means
+  available/taken/selected) and map colours to seats; report rows and seat numbers of adjacent available seats.
+  Always record the currency exactly as shown (e.g. SAR/ر.س), and price per ticket vs total incl. fees.
 - Use look when the snapshot is not enough (seat maps, canvas, icons-only controls). Its image shows red id labels.
 - Record each verified fact with record_finding AS SOON AS you see it (screening time, price, hall/format, seat
   availability, discount terms...). Include the exact evidence text. Never invent or estimate a value as verified.
@@ -58,7 +63,7 @@ alternative source."""
 
 
 def _tool(name: str, desc: str, props: dict, required: list[str] | None = None) -> dict:
-    return {"name": name, "description": desc, "input_schema": {
+    return {"name": name, "description": desc, "strict": True, "input_schema": {
         "type": "object", "properties": props, "required": required if required is not None else list(props),
         "additionalProperties": False}}
 
@@ -95,6 +100,13 @@ TOOLS = [
             "required": ["domain", "lesson"], "additionalProperties": False}},
     }),
 ]
+
+
+def _clean(v) -> str:
+    """Strip tool-call markup that occasionally leaks into string arguments."""
+    t = str(v or "")
+    t = re.split(r"</?(?:parameter|evidence|summary|details)\b|&lt;/?parameter", t)[0]
+    return t.strip()
 
 
 @dataclass
@@ -230,16 +242,22 @@ class Worker:
                 self.fail_streak += 1
                 continue
             finished = False
-            nav_done = False
+            stale = False  # after the page changes, element ids from this snapshot are no longer trustworthy
+            browser_actions = 0
             for call in res.tool_calls:
-                if call.name in ("record_finding", "note", "finish") or not nav_done:
+                passive = call.name in ("record_finding", "note", "finish", "find_text", "look")
+                if passive or (not stale and browser_actions < 3):
+                    url_before = s.page.url if s.page else ""
                     out = await self._execute(call.name, call.input, snap)
-                    if call.name not in ("record_finding", "note", "finish", "find_text", "look"):
-                        nav_done = True
+                    if not passive:
+                        browser_actions += 1
+                        if (s.page and s.page.url != url_before) or call.name in ("goto", "back", "switch_tab", "search_web") \
+                                or "navigated" in str(out) or "new tab" in str(out):
+                            stale = True
                     if call.name == "finish":
                         finished = True
                 else:
-                    out = "skipped: only one browser action per turn"
+                    out = "skipped: the page changed after your previous action; re-read the new page first"
                 short = json.dumps(call.input, ensure_ascii=False)[:160]
                 self.log.append(f"[{step}] {call.name} {short} -> {str(out)[:600]}")
                 log.info("run=%s %s step=%d model=%s %s %s -> %s", self.run.id, self.id, step, model, call.name, short, str(out)[:160])
@@ -267,7 +285,13 @@ class Worker:
         if not page_ok:
             self.fail_streak = 0  # a stronger model cannot fix a page that never loaded
             return
+        self.escalations = getattr(self, "escalations", 0)
+        if (self.fail_streak >= 2 or repeats) and self.escalations >= 2:
+            self.want_image = True  # cheap help only: screenshot, no stronger model
+            self.fail_streak = 0
+            return
         if self.fail_streak >= 2 or repeats:
+            self.escalations += 1
             # Escalate: stronger model for the next 4 steps plus a screenshot.
             self.escalate_until = self.res.steps + 4
             self.want_image = True
@@ -293,6 +317,15 @@ class Worker:
                 f"CURRENT PAGE:\n{snap.render()}")
 
     async def _search(self, q: str) -> list[dict]:
+        key = q.strip().lower()
+        cache = getattr(self.run, "search_cache", None)
+        if cache is None:
+            cache = self.run.search_cache = {}
+        if key in cache:
+            return cache[key]
+        self.searches = getattr(self, "searches", 0) + 1
+        if self.searches > 4:
+            return [{"title": "Search limit reached for this task", "url": "", "snippet": "Use the sites you already found."}]
         results: list[dict] = []
         if settings.search_mode == "api":
             try:
@@ -303,6 +336,7 @@ class Worker:
                 log.warning("api search failed: %s", e)
         if not results:
             results = await self.session.search(q)
+        cache[key] = results
         return results
 
     async def _execute(self, name: str, a: dict, snap) -> str:
@@ -346,7 +380,7 @@ class Worker:
                 self.notes.append(a["text"][:300])
                 out = "noted"
             elif name == "record_finding":
-                f = {k: str(a.get(k, ""))[:600] for k in ("kind", "summary", "details", "evidence", "url", "image_url")}
+                f = {k: _clean(a.get(k, ""))[:600] for k in ("kind", "summary", "details", "evidence", "url", "image_url")}
                 f["url"] = f["url"] or (s.page.url if s.page else "")
                 f["source"] = domain_of(f["url"])
                 f["verified_at"] = time.strftime("%Y-%m-%d %H:%M")

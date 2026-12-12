@@ -36,6 +36,22 @@ Runs happen on the founder's PC (the dev sandbox cannot reach consumer sites). R
 * Final answer correctly said no showtimes/seats were verified and explained why. 131 s, **0.82 SAR** est.
   (61% spent on Sonnet escalations triggered by network errors).
 
+### Cinema runs 2 (Docker) and 3 (native Windows, Google Chrome): 2026-12-12, commit 650ac1b. **Partial**
+* Run 2 (Docker, headed Chromium on Xvfb): VOX still **blocked** (HTTP2 error on every page); Muvi city picker failed;
+  Cinépolis Cloudflare denial respected; 3 bank offers verified on bank sites. 211 s, 1.63 SAR.
+* Run 3 (native, founder's Chrome): **first real showtimes**. VOX Red Sea Mall (Gold 18:45, 19:15, 22:00, 22:30;
+  Standard 19:10, 22:30, 23:00), VOX Jeddah Park Premier (18:30–23:30), Empire Al Andalus Mall (18:00, 21:15) with
+  seat map reached (35 per seat, currency unconfirmed). VOX booking path blocked even natively. Muvi concluded "no
+  Jeddah screenings", which is unreliable because the city picker never switched. 172 s, 1.39 SAR.
+* Adjacent seats and a 3-ticket total: **not verified** in any run.
+
+Fixes after runs 2–3: `tzdata` (Windows crash before any event), crashes always emit failed+done; hidden
+radio/checkbox inputs exposed through their labels with radio/checked state (Muvi city picker root cause: selecting a
+city changed no text, so the worker saw "no visible change" and never pressed Select); click verification now counts
+checked/disabled/expanded state; colour state on text-less elements (seat maps vs legend); up to 3 same-page actions
+per turn; strict tool schemas plus markup sanitising (fixes garbled evidence); per-run search cache, max 4 searches
+per worker, 1 search per call; max 2 escalations per worker.
+
 Fixes after run 1: headed Chromium on a virtual display in Docker (no headless variant); provider web-search tool for
 discovery (browser search as fallback); no escalation on network failures; unreachable/non-existent domain detection
 with "don't retry" guidance; deterministic waiting for spinners; "no visible change" click verification; warnings on
@@ -47,6 +63,8 @@ repeated wait/look; lessons tagged with their domain (no more `chromewebdata`); 
 |---|---|---|
 | 2026-12-12 | Development (no paid API calls) | 0.00 |
 | 2026-12-12 | Cinema run 1 (Haiku 66 calls 0.18, Sonnet escalation 14 calls 0.50, planner+synthesis 0.14) | 0.82 |
+| 2026-12-12 | Cinema run 2 (Docker), web search was the largest item | 1.63 |
+| 2026-12-12 | Cinema run 3 (native Chrome) | 1.39 |
 
 Expected order of magnitude (estimate, to be measured): one cinema request with 2–3 workers × ~20 steps on
 Haiku 5.5 plus Sonnet 5.5 planning/synthesis ≈ 0.2–0.6 SAR.

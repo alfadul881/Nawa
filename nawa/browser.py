@@ -20,7 +20,9 @@ BUSY_JS = """() => !!document.querySelector('[aria-busy=true]') || Array.from(do
   '[class*=spinner],[class*=loading],[class*=loader],[class*=skeleton],[class*=Spinner],[class*=Loading]')).some(e => {
   const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
   return r.width > 4 && r.height > 4 && s.display !== 'none' && s.visibility !== 'hidden' && parseFloat(s.opacity) > 0; })"""
-FP_JS = "() => location.href + '|' + document.body.innerText.length + '|' + document.querySelectorAll('*').length"
+FP_JS = ("() => location.href + '|' + document.body.innerText.length + '|' + document.querySelectorAll('*').length + '|' + "
+         "document.querySelectorAll(':checked').length + '|' + document.querySelectorAll(':disabled,[aria-disabled=true],.Mui-disabled').length + '|' + "
+         "document.querySelectorAll('[aria-selected=true],[aria-pressed=true],[aria-expanded=true]').length + '|' + Math.round(scrollY)")
 MASK_CSS = ("input[type=password],input[autocomplete^=cc-],input[autocomplete=one-time-code],"
             "input[name*=card i],input[name*=cvv i],input[name*=cvc i],input[name*=otp i]"
             "{filter:blur(8px)!important;-webkit-text-security:disc!important}")
@@ -197,7 +199,7 @@ class BrowserSession:
             if fr.is_detached():
                 continue
             try:
-                r = await asyncio.wait_for(fr.evaluate(SNAPSHOT_JS, {"startId": next_id, "maxScan": 5000}), 8)
+                r = await asyncio.wait_for(fr.evaluate(SNAPSHOT_JS, {"startId": next_id, "maxScan": 25000}), 8)
             except Exception:
                 continue
             if fr is p.main_frame:

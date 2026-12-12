@@ -131,11 +131,12 @@ def _known_sites() -> str:
 
 async def handle_message(run: Run, text: str) -> None:
     t0 = time.time()
-    store = get_store()
     history = CONVERSATIONS.setdefault(run.conversation_id, [])
-    now = now_local(settings.timezone)
     status, final = "failed", {}
+    store = None
     try:
+        store = get_store()
+        now = now_local(settings.timezone)
         run.emit("status", text="Understanding your request…")
         convo = "\n".join(f"{m['role'].upper()}: {m['content'][:1500]}" for m in history[-10:]) or "(new conversation)"
         planner_user = (f"CALENDAR:\n{calendar_context(now)}\n\nCUSTOMER MEMORY:\n{_memory_block()}\n\n"
@@ -197,12 +198,17 @@ async def handle_message(run: Run, text: str) -> None:
                  recommendations=[], unknowns=[], purchase_offer={"available": False, "prompt": ""},
                  error=f"{type(e).__name__}: {e}")
     finally:
-        cost = store.total_spend_sar(run.id)
         dur = round(time.time() - t0, 1)
+        cost = 0.0
+        try:
+            store = store or get_store()
+            cost = store.total_spend_sar(run.id)
+            store.run_save(run.id, text, status, dur, cost, final)
+        except Exception as e:  # never leave the UI waiting
+            run.emit("error", text=f"{type(e).__name__}: {e}")
         run.emit("metrics", duration_s=dur, cost_sar_estimated=round(cost, 4))
         run.done = True
         run.emit("done", status=status)
-        store.run_save(run.id, text, status, dur, cost, final)
 
 
 async def _synthesize(run: Run, text: str, plan: dict, results: list[WorkerResult]) -> dict:

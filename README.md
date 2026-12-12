@@ -12,7 +12,9 @@ git clone https://github.com/alfadul881/Nawa; cd Nawa
 .\run.ps1          # builds, starts and opens http://localhost:8000
 ```
 
-To watch the browser itself (a visible Chromium window), run natively with Python 3.11+: `.\run-native.ps1`.
+**Recommended for now: the native run** (`.\run-native.ps1`, Python 3.11+). It uses a visible browser on your PC, and
+some sites (VOX) refuse automated browsers inside Docker but load in a normal desktop browser. Set
+`NAWA_BROWSER_CHANNEL=chrome` in `.env` to use your installed Google Chrome.
 Stop the Docker version with `docker compose down`.
 
 Secrets live only in `.env`, which is gitignored. Never paste keys into chat or commit them.

@@ -154,7 +154,7 @@ async def _call_anthropic(model, system, messages, tools, output_schema, effort,
 WEB_SEARCH_USD_PER_CALL = 0.01  # $10 per 1,000 searches (list price)
 
 
-async def web_search(*, run_id: str, query: str, model: str, max_uses: int = 2) -> list[dict]:
+async def web_search(*, run_id: str, query: str, model: str, max_uses: int = 1) -> list[dict]:
     """Discover pages via the model provider's web search tool. Returns [{title, url, snippet}].
     Used because scraping search engines from a headless browser proved unreliable (real run #1)."""
     store = get_store()

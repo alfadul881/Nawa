@@ -1,0 +1,6 @@
+<!doctype html><html><body><h3>Pick Your City</h3>
+<label style="cursor:pointer;display:block;padding:8px"><input type="radio" name="c" style="opacity:0;position:absolute"><div>Riyadh</div><div>11 cinemas</div></label>
+<label style="cursor:pointer;display:block;padding:8px"><input type="radio" name="c" style="opacity:0;position:absolute"><div>Jeddah</div><div>6 cinemas</div></label>
+<button id="sel" disabled>Select</button>
+<script>document.querySelectorAll('input').forEach(i=>i.onchange=()=>document.getElementById('sel').disabled=false)</script>
+</body></html>

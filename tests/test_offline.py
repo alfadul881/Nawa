@@ -89,7 +89,7 @@ async def fake(purpose, model, system, messages, tools, *, url):
     if "Accept" in [l for _, l in els]:
         calls = [ToolCall("1", "click", {"id": _id(els, lambda l: l == "Accept")})]
     elif "Seats for" in page:
-        seats = re.findall(r"seat=(F\d)\" \{available\}", page)
+        seats = re.findall(r"seat=(F\d)\" \{available[,}]", page)
         calls = [ToolCall("1", "record_finding", {"kind": "seats", "summary": f"Available seats {seats}", "details": "",
                                                   "evidence": "seat map", "url": "", "image_url": ""}),
                  ToolCall("2", "record_finding", {"kind": "discount", "summary": "20% off AlRajhi Thursdays", "details": "",
@@ -142,3 +142,23 @@ def test_sensitive_field_refused(site_url):
         return out
 
     assert asyncio.run(go()).startswith("REFUSED")
+
+
+def test_custom_radio_picker(site_url):
+    """Muvi-style city picker: hidden radio inputs inside clickable labels, Select disabled until chosen."""
+    async def go():
+        s = await hub.session()
+        await s.goto(site_url.replace("index.html", "picker.html"))
+        snap = await s.snapshot()
+        jed = next(e for e in snap.elements if e["label"].startswith("Jeddah"))
+        assert "radio" in jed["states"]
+        out = await s.click(jed["id"])
+        snap2 = await s.snapshot()
+        await s.close()
+        await hub.close()
+        return out, snap2
+
+    out, snap2 = asyncio.run(go())
+    assert "no visible change" not in out
+    assert "checked" in next(e for e in snap2.elements if e["label"].startswith("Jeddah"))["states"]
+    assert "disabled" not in next(e for e in snap2.elements if e["label"] == "Select")["states"]
