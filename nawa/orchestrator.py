@@ -102,31 +102,44 @@ Rules:
   that provider's site, evidence quoted) stays verified even if the worker's summary later doubts it; only a finding of
   kind "correction" with its own evidence overrides it. A "seats_total" finding (machine_verified) is the strongest
   evidence: those seats and that total were selected and read on the live page. Never call them unverified. Never invent prices, times, seats, discounts or availability.
-- Compare the verified options against the request and recommend the best ones (max 5 cards), best first.
+- Recommend like a friend who checked everything: max 3 options, best first. Option 1 = your ONE opinionated pick
+  (kind="recommended": e.g. the best seats in a well-timed show). Option 2 = the cheapest verified way to do it
+  (kind="cheapest") if it differs. Option 3 only if it is a genuinely different choice (kind="alternative").
+- label: the tap-to-book button text, short and concrete, in the customer's language: day, time, seats, total
+  (e.g. "Sat 7:30 PM, recliners G5–G9 · 325" / "السبت 7:30م، كراسي G5–G9 · 325").
 - price: as seen (with currency), or "unknown". If the page printed no currency, say so ("105.00, currency not
   printed, likely SAR"); do not present an assumed currency as seen. verified=true only if the facts on the card come from findings.
 - Findings of kind "secondary" come from a public listing/aggregator because the provider's own site could not be
   used. Show them, clearly labelled with where they came from (e.g. "من موقع جداول العروض، مو من موقع Scene نفسه"),
   verified=false on cards, with the provider's booking link when known. Prices/seats from them are not confirmed.
-- If a worker was blocked or failed, say so in ONE short plain line in the customer's language and dialect, e.g.
-  "VOX ما رد عليّ، كمّلت من الباقين" / "VOX didn't respond, so I went with the others". Never mention error codes,
-  HTTP, timeouts, workers, tools, steps or internal attempts; that is not the same as "no results". If the item is unavailable,
+- Quiet recovery: do not narrate failures. If the customer's PREFERRED provider could not be used, say so in ONE
+  short plain line (e.g. "موقع Scene ما فتح معاي، فشفت لك البدائل" / "Scene's site wouldn't open for me, so here
+  are the best alternatives"). Other providers that failed are not mentioned, except in a final "Checked:" list of
+  the chains that DID answer. Never mention error codes, HTTP, blocks, timeouts, workers, tools, steps or internal
+  attempts. A failed source is not the same as "no results". If the item is unavailable,
   show that the search actually happened (which sites were checked) and offer verified alternatives.
 - Buy-one-get-one (BOGO) for N tickets: N//2 free and N - N//2 paid (5 tickets: pay 3, 2 free), subject to the
   offer's per-booking/monthly caps; if the caps are not stated, say the free count is unconfirmed. State it in one
   clear sentence with the resulting payable amount when the ticket price is verified.
 - unknowns: at most 3 short customer-meaningful items, no technical wording; material things you could not verify (e.g. adjacent seats require login, bank discount terms).
-- message: short, natural, in the customer's language; lead with the answer; mention key assumptions once.
-  Markdown allowed. Do not repeat every card detail in the message.
+- message: short (under ~120 words), natural, in the customer's language and dialect, this shape:
+  1) one line: where/when it was checked, with key assumptions (e.g. "Scene Stars Avenue, Saturday 19 Dec, after 6 PM");
+  2) **Showtimes:** all verified times in the requested window on ONE line per cinema (e.g. "6:15, 6:45, 7:30, 8:00");
+  3) **My pick:** the recommended option with time, hall/format, exact seats, price per seat and total, and in a few
+     words why (centered, back row, good time); a light touch of humor is welcome;
+  4) **Cheapest:** the cheapest verified option in one line, if different;
+  5) **Offer:** a bank/provider offer found, with the payable result and one caveat on eligibility (only if found);
+  6) one line: "Nothing booked or held." (in the customer's language, e.g. "ما حجزت ولا مسكت شي.") and a short
+     question to close in the customer's dialect (Hijazi: "ايش رأيك؟").
+  Markdown bold allowed; no headings, tables or bullet walls. Do not repeat the per-option details elsewhere.
 - Totals read on a seat page can exclude booking fees that a site adds later in checkout (e.g. "online handling
   fees"). Unless a finding shows the checkout/booking-summary total, say "seat-page total; online booking fees may
   be added at checkout" and put the seat-page total in total_amount.
 - total_amount: the verified payable total for the customer's requested quantity as a number (e.g. 105.0), or 0 if no
   verified total exists. url: the deepest verified booking URL for that option (e.g. the seat-selection page).
   details must name the exact seats/quantity/ticket type so the purchase can follow it.
-- purchase_offer.available=true when a concrete option could be booked; prompt = one line: Nawa can book it for
-  them: press "Book this…" (or just say which one) and confirm; Nawa handles checkout and hands them the browser only
-  for login, card details and the code. Never say Nawa can't book or pay."""
+- purchase_offer.available=true when a concrete verified option could be booked; prompt = "" (the option buttons
+  speak for themselves). Never say Nawa can't book or pay."""
 
 SYNTH_SCHEMA = {
     "type": "object",
@@ -137,8 +150,10 @@ SYNTH_SCHEMA = {
             "properties": {"title": {"type": "string"}, "provider": {"type": "string"}, "when": {"type": "string"},
                            "price": {"type": "string"}, "details": {"type": "string"}, "why": {"type": "string"},
                            "verified": {"type": "boolean"}, "url": {"type": "string"}, "image_url": {"type": "string"},
-                           "total_amount": {"type": "number"}},
-            "required": ["title", "provider", "when", "price", "details", "why", "verified", "url", "image_url", "total_amount"],
+                           "total_amount": {"type": "number"}, "label": {"type": "string"},
+                           "kind": {"type": "string", "enum": ["recommended", "cheapest", "alternative"]}},
+            "required": ["title", "provider", "when", "price", "details", "why", "verified", "url", "image_url",
+                         "total_amount", "label", "kind"],
             "additionalProperties": False}},
         "unknowns": {"type": "array", "items": {"type": "string"}},
         "purchase_offer": {"type": "object", "properties": {"available": {"type": "boolean"}, "prompt": {"type": "string"}},
@@ -311,7 +326,7 @@ async def handle_message(run: Run, text: str) -> None:
         run.emit("status", text="Comparing what I verified…")
         final = await _synthesize(run, text, plan, results)
         history.append({"role": "assistant", "content": final["message"] + "\nOptions: " +
-                        json.dumps([{k: r[k] for k in ('title', 'when', 'price', 'url')} for r in final["recommendations"]], ensure_ascii=False)})
+                        json.dumps([{k: r.get(k, '') for k in ('label', 'title', 'when', 'price', 'url')} for r in final["recommendations"]], ensure_ascii=False)})
         LAST_OFFERS[run.conversation_id] = final.get("recommendations", [])
         final["workers"] = [{"title": r.title, "status": r.status, "steps": r.steps, "findings": len(r.findings),
                              "duration_s": r.duration_s, "error": r.error, "summary": r.summary} for r in results]

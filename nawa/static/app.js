@@ -21,11 +21,36 @@ function addMsg(role, text) {
 }
 
 function progressBox() {
+  // One rolling card per task: a single live preview and one plain line, updated in place.
   const p = document.createElement('div');
   p.className = 'progress';
-  p.innerHTML = `<div class="head"><span class="status">Working…</span><span class="clock">0s</span></div><div class="workers"></div>`;
+  p.innerHTML = `<div class="live"><img class="thumb" alt="Live view of Nawa's browser" hidden>
+      <div class="live-info"><div class="status">Working…</div><div class="sub"><span class="clock">0s</span></div>
+      <div class="row"><button class="open-live" hidden>Open browser</button></div></div></div>
+    <div class="workers dev-only"></div>`;
   chat.appendChild(p); scroll(); return p;
 }
+
+// ---- live browser side panel (Stop / Take control) ----
+const live = { runId: null, worker: null, title: '', status: '', canControl: false };
+function liveRender() {
+  const panel = $('#live');
+  if (panel.hidden) return;
+  $('#live-status').textContent = live.status || '';
+  const img = $('#live-img');
+  if (live.src) img.src = live.src;
+  $('#live-control').hidden = !(live.canControl && live.runId && live.worker);
+  $('#live-stop').hidden = !live.runId;
+}
+function openLive() { $('#live').hidden = false; liveRender(); }
+$('#live-close').onclick = () => { $('#live').hidden = true; };
+$('#live-stop').onclick = () => live.runId && fetch(`/api/runs/${live.runId}/stop`, { method: 'POST' });
+$('#live-control').onclick = async () => {
+  if (!live.runId || !live.worker) return;
+  live.status = 'Handing the browser to you…'; liveRender();
+  await fetch(`/api/runs/${live.runId}/control`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ worker: live.worker }) });
+};
 
 async function send(text) {
   lastRequest = text;
@@ -39,47 +64,69 @@ function follow(runId) {
   currentRun = runId;
   $('#stop').hidden = false; $('#send').hidden = true;
   const box = progressBox();
-  const workers = {};
+  const workers = {}, titles = {}, active = new Set();
+  let shown = null, switched = 0;
   const started = Date.now();
   const clock = setInterval(() => { $('.clock', box).textContent = Math.round((Date.now() - started) / 1000) + 's'; }, 1000);
   const es = new EventSource(`/api/runs/${runId}/events`);
-  const W = (id, title) => {
+  live.runId = runId; live.worker = null; live.src = ''; live.status = '';
+  const setStatus = (t) => { $('.status', box).textContent = t; live.status = t; liveRender(); };
+  const short = (t) => String(t || '').split(/\s[–—-]\s|:/)[0].trim();
+  const W = (id, title) => { // developer view: one row per source
+    if (title) titles[id] = title;
     if (!workers[id]) {
       const el = document.createElement('div');
       el.className = 'worker';
-      el.innerHTML = `<img alt="live browser view"><div><div><span class="w-title"></span><span class="w-status">running</span></div><div class="w-act"></div><ul class="findings"></ul></div>`;
+      el.innerHTML = `<div><div><span class="w-title"></span><span class="w-status">running</span></div><div class="w-act"></div><ul class="findings"></ul></div>`;
       $('.w-title', el).textContent = title || id;
-      $('img', el).onclick = (e) => zoom(e.target.src);
       $('.workers', box).appendChild(el);
       workers[id] = el;
     }
     return workers[id];
   };
+  const show = (id, step) => { // stick to one source for a few seconds so the preview doesn't flicker
+    if (shown !== id && shown && active.has(shown) && Date.now() - switched < 6000) return false;
+    if (shown !== id) { shown = id; switched = Date.now(); }
+    const src = `/api/runs/${runId}/screen/${id}?s=${step}`;
+    const img = $('.thumb', box); img.src = src; img.hidden = false;
+    $('.open-live', box).hidden = false;
+    live.worker = id; live.src = src; liveRender();
+    return true;
+  };
+  $('.thumb', box).onclick = openLive;
+  $('.open-live', box).onclick = openLive;
+  let interims = [];
   es.onmessage = (m) => {
     const ev = JSON.parse(m.data);
     switch (ev.type) {
-      case 'status': $('.status', box).textContent = ev.text; break;
+      case 'status': setStatus(ev.text); break;
       case 'ack': addMsg('assistant', ev.text); chat.appendChild(box); break;
-      case 'plan': if (ev.mode !== 'research') box.remove(); else $('.status', box).textContent = 'Checking ' + ev.tasks.length + ' source(s) in parallel…'; break;
-      case 'worker_start': W(ev.worker, ev.title); break;
-      case 'action': $('.w-act', W(ev.worker, ev.title)).textContent = ev.text; break;
-      case 'screen': $('img', W(ev.worker, ev.title)).src = `/api/runs/${runId}/screen/${ev.worker}?s=${ev.step}`; break;
+      case 'plan': if (ev.mode !== 'research') box.remove(); else setStatus('Checking ' + ev.tasks.map((t) => short(t)).join(', ') + '…'); break;
+      case 'worker_start': W(ev.worker, ev.title); active.add(ev.worker); break;
+      case 'action': $('.w-act', W(ev.worker, ev.title)).textContent = ev.text;
+        if (!shown || ev.worker === shown) setStatus(`${short(titles[ev.worker])}: ${ev.text}`); break;
+      case 'screen': if (show(ev.worker, ev.step) && $('.w-act', W(ev.worker)).textContent)
+          setStatus(`${short(titles[ev.worker])}: ${$('.w-act', W(ev.worker)).textContent}`); break;
       case 'finding': { const li = document.createElement('li'); li.textContent = ev.finding.summary; li.dir = 'auto'; $('.findings', W(ev.worker, ev.title)).appendChild(li); break; }
-      case 'worker_done': { const s = $('.w-status', W(ev.worker, ev.title)); s.textContent = FRIENDLY[ev.status] || ev.status; s.className = 'w-status st-' + ev.status;
-        const act = $('.w-act', W(ev.worker)); act.textContent = '';
-        const dev = document.createElement('span'); dev.className = 'dev-only'; dev.textContent = ev.error ? ('⚠ ' + ev.error) : (ev.summary || ''); act.appendChild(dev); break; }
-      case 'interim': renderFinal(ev, runId, true); break;
+      case 'worker_done': { active.delete(ev.worker); if (shown === ev.worker) switched = 0;
+        const s = $('.w-status', W(ev.worker, ev.title)); s.textContent = FRIENDLY[ev.status] || ev.status; s.className = 'w-status st-' + ev.status;
+        const act = $('.w-act', W(ev.worker)); act.textContent = ev.error ? ('⚠ ' + ev.error) : (ev.summary || ''); break; }
+      case 'interim': interims.push(...renderFinal(ev, runId, true)); break;
       case 'authorize_request': setTimeout(() => authorize(ev.option), 300); break;
-      case 'takeover': showTakeover(ev, runId, box); break;
-      case 'takeover_end': { const t = $('.takeover', box); if (t) t.remove(); break; }
+      case 'takeover': showTakeover(ev, runId, box); setStatus(ev.reason === 'control' ? 'You have the browser' : 'Your turn: ' + ev.what); break;
+      case 'takeover_end': { const t = $('.takeover', box); if (t) t.remove(); setStatus('Carrying on…'); break; }
       case 'saved': $('.w-act', W(ev.worker)).textContent = 'Saved: ' + ev.files.join(', '); break;
       case 'memory': break;
-      case 'final': renderFinal(ev, runId); break;
+      case 'final': interims.forEach((e) => e.remove()); interims = []; renderFinal(ev, runId); break;
       case 'metrics': { const d = document.createElement('div'); d.className = 'metrics dev-only';
         d.textContent = `${ev.duration_s}s · est. ${ev.cost_sar_estimated.toFixed(3)} SAR · `;
         const a = document.createElement('a'); a.href = `/api/runs/${runId}/diagnostics`; a.target = '_blank'; a.textContent = 'diagnostics'; d.appendChild(a);
         chat.appendChild(d); scroll(); break; }
-      case 'done': es.close(); clearInterval(clock); $('.status', box).textContent = 'Done'; finish(); break;
+      case 'done': es.close(); clearInterval(clock);
+        $('.status', box).textContent = 'Done · ' + $('.clock', box).textContent; $('.thumb', box).hidden = true;
+        $('.open-live', box).hidden = true; $('.clock', box).hidden = true;
+        if (live.runId === runId) { live.runId = null; live.status = 'Finished'; liveRender(); }
+        finish(); break;
     }
     scroll();
   };
@@ -95,11 +142,11 @@ function showTakeover(ev, runId, box) {
     <div>${esc(ev.instructions || '')}</div>
     <div class="muted">Use the Nawa browser window on this computer. Nawa is paused and sees nothing until you press Done.
     Never type card details or codes into this chat.</div>
-    <div class="row"><button class="primary t-done">Done</button><button class="t-cancel">I didn't finish</button></div>`;
+    <div class="row"><button class="primary t-done">${ev.reason === 'control' ? 'Give it back to Nawa' : 'Done'}</button>${ev.reason === 'control' ? '' : '<button class="t-cancel">I didn\'t finish</button>'}</div>`;
   const send = (done) => fetch(`/api/runs/${runId}/resume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done }) });
   $('.t-done', t).onclick = () => send(true);
-  $('.t-cancel', t).onclick = () => send(false);
-  box.querySelectorAll('.worker img').forEach((i) => { i.removeAttribute('src'); });
+  const c = $('.t-cancel', t); if (c) c.onclick = () => send(false);
+  box.querySelectorAll('.thumb').forEach((i) => { i.hidden = true; });
   box.appendChild(t);
 }
 
@@ -124,36 +171,47 @@ function renderBooking(b, runId) {
 const FRIENDLY = { success: 'done', partial: 'partly checked', blocked: 'not responding', unavailable: 'not available', failed: 'couldn’t check' };
 
 function renderFinal(ev, runId, interim) {
-  addMsg('assistant', ev.message || '');
+  // Returns the elements it added (an interim answer is replaced by the final one).
+  const added = [];
+  const m = addMsg('assistant', ev.message || ''); added.push(m);
+  if (interim) m.classList.add('interim');
   if (ev.booking) renderBooking(ev.booking, runId);
   const recs = ev.recommendations || [];
-  if (recs.length) {
-    const g = document.createElement('div'); g.className = 'cards';
-    recs.forEach((r) => {
-      const c = document.createElement('div'); c.className = 'card'; c.dir = isAr(r.title + r.details) ? 'rtl' : 'ltr';
-      c.innerHTML = `${r.image_url ? `<img src="${esc(r.image_url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
-        <span class="badge ${r.verified ? 'v' : 'u'}">${r.verified ? 'verified' : 'unverified'}</span>
-        <div class="t">${esc(r.title)}</div><div class="meta">${esc(r.provider)} · ${esc(r.when)}</div>
-        <div class="p">${esc(r.price)}</div><div>${esc(r.details)}</div><div class="meta">${esc(r.why)}</div>
-        <div class="row">${r.url ? `<a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener">Open</a>` : ''}
-        <button class="copy">Copy</button><button class="share">Share</button>
-        ${!interim && ev.purchase_offer && ev.purchase_offer.available && r.verified && r.total_amount > 0 ? '<button class="primary book">Book this…</button>' : ''}</div>`;
+  const canBook = (r) => !interim && ev.purchase_offer && ev.purchase_offer.available && r.verified && r.total_amount > 0;
+  if (recs.length && !interim) {
+    const g = document.createElement('div'); g.className = 'options';
+    recs.slice(0, 3).forEach((r, i) => {
+      const label = r.label || `${r.when} · ${r.price}`;
+      const o = document.createElement('div'); o.className = 'option'; o.dir = isAr(label) ? 'rtl' : 'ltr';
+      if (canBook(r)) {
+        o.innerHTML = `<button class="${i === 0 ? 'primary ' : ''}book"></button>`;
+        $('.book', o).textContent = (isAr(label) ? 'احجز: ' : 'Book ') + label;
+        $('.book', o).onclick = () => authorize(r);
+      } else if (r.url) {
+        o.innerHTML = `<a class="btn" target="_blank" rel="noopener"></a>`;
+        const a = $('a', o); a.href = r.url; a.textContent = label + ' ↗';
+      } else { o.innerHTML = `<span class="muted"></span>`; $('span', o).textContent = label; }
+      const d = document.createElement('details'); d.dir = 'auto';
+      d.innerHTML = `<summary>details</summary><div class="meta">${esc(r.provider)} · ${esc(r.when)} · ${esc(r.price)}
+        ${r.verified ? '' : ' · <span class="badge u">not confirmed on the cinema site</span>'}</div><div>${esc(r.details)}</div>
+        <div class="row"><button class="copy">Copy</button><button class="share">Share</button></div>`;
       const text = `${r.title}\n${r.provider} · ${r.when}\n${r.price}\n${r.details}\n${r.url}`;
-      $('.copy', c).onclick = () => navigator.clipboard.writeText(text);
-      $('.share', c).onclick = () => navigator.share ? navigator.share({ title: r.title, text, url: r.url || undefined }) : navigator.clipboard.writeText(text);
-      const b = $('.book', c); if (b) b.onclick = () => authorize(r);
-      g.appendChild(c);
+      $('.copy', d).onclick = () => navigator.clipboard.writeText(text);
+      $('.share', d).onclick = () => navigator.share ? navigator.share({ title: r.title, text, url: r.url || undefined }) : navigator.clipboard.writeText(text);
+      o.appendChild(d);
+      g.appendChild(o);
     });
-    chat.appendChild(g);
+    chat.appendChild(g); added.push(g);
   }
-  if (ev.unknowns && ev.unknowns.length) {
+  if (!interim && ev.unknowns && ev.unknowns.length) {
     const u = document.createElement('div'); u.className = 'unknowns'; u.dir = 'auto';
-    u.innerHTML = '<b>Not verified:</b> ' + ev.unknowns.map(esc).join(' · ');
-    chat.appendChild(u);
+    u.textContent = 'Not confirmed yet: ' + ev.unknowns.join(' · ');
+    chat.appendChild(u); added.push(u);
   }
-  if (!interim && ev.purchase_offer && ev.purchase_offer.available && ev.purchase_offer.prompt) addMsg('assistant', ev.purchase_offer.prompt);
+  if (!interim && ev.purchase_offer && ev.purchase_offer.available && ev.purchase_offer.prompt) added.push(addMsg('assistant', ev.purchase_offer.prompt));
   if (ev.error) { const d = document.createElement('div'); d.className = 'muted dev-only'; d.textContent = 'Diagnostic: ' + ev.error; chat.appendChild(d); }
   scroll();
+  return added;
 }
 
 function authorize(rec) {
@@ -227,6 +285,7 @@ $('#dev-on').checked = devOn();
 $('#dev-on').onchange = (e) => { localStorage.setItem('nawaDev', e.target.checked ? '1' : '0'); document.body.classList.toggle('dev', e.target.checked); };
 greet();
 fetch('/api/health').then((r) => r.json()).then((h) => {
+  live.canControl = !!h.can_take_control;
   if (!h.llm_key_configured) addMsg('assistant', '⚠ No model API key configured (ANTHROPIC_API_KEY in .env). I can’t think until it’s set.');
   else if (h.budget_sar <= h.spent_sar_estimated) addMsg('assistant', `⚠ Budget limit reached (NAWA_BUDGET_SAR=${h.budget_sar}). Raise it in .env to continue.`);
 });

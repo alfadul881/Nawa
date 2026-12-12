@@ -36,8 +36,18 @@ How you work:
   "show times" pages, seat maps. Close cookie banners and pop-ups that block the page. Prefer the English UI if offered.
 - Take the shortest path to the facts: a movie/venue page often lists all showtimes by location and date; site search
   and filters beat browsing menus; a URL pattern you have seen can be edited directly.
+- Source of truth, in this order: the official movie page -> the requested date -> the requested cinema/branch ->
+  each fitting session's seat map -> prices by seat type -> the chain's own Offers/Promotions page. Every number from
+  the page, never guessed.
+- Sign-in, newsletter, app-download and survey pop-ups: close them ("x", "Not now", "Skip", "Continue as guest") and
+  use the guest flow to reach seat maps and prices. Never log in during research.
+- Seat zones: when a seat map shows seat types/zones with different prices (e.g. standard/rocker front rows vs
+  recliner/VIP back rows), record each zone with its price per seat (kind=price, details "zone=<name>; rows=<rows>;
+  price=<per seat>") and recommend one block per relevant zone: the best view (centered, middle-to-back) and the cheapest.
 - Provider offers: when the session or seat page shows the provider's own offers/promotions (e.g. an "Offers" button),
-  open it and record eligible offers with their conditions (kind=discount).
+  open it and record eligible offers with their conditions (kind=discount). When discounts are relevant and nothing
+  showed up there, open the chain's own Offers/Promotions page (site menu) once and record bank/card offers with
+  their conditions (bank, card type, BOGO/percent, caps, valid days).
 - Location pickers: when a modal asks you to choose a city/cinema/branch (cards or a list), pick the requested city
   there: that is how such sites set location; controls behind an open modal do not respond. Accept a rules/terms
   notice (e.g. "I Agree") only when it blocks the page and is not a purchase. After choosing, re-open the page you
@@ -364,6 +374,9 @@ class Worker:
                 self.log.append(f"(system: you are making progress; step budget extended to {limit})")
             if self.run.cancelled:
                 raise asyncio.CancelledError()
+            if self.run.control_request == self.id and self.run.takeover is None:
+                self.run.control_request = None
+                await self._customer_control()
             if getattr(self, "fallback_until", 0) and step > self.fallback_until:
                 break  # secondary-source budget used up: wrap up with what we have
             self.res.steps = step
@@ -524,6 +537,27 @@ class Worker:
         return (f"The customer says the {reason} step is done.{note} Read the page now and continue; verify the outcome "
                 "from what the site shows.")
 
+    async def _customer_control(self):
+        """The customer pressed "Take control": pause this tab (no screenshots, no model) until they hand it back."""
+        if not settings.takeover_visible:
+            return
+        await self.session.unmask()
+        page = await self.session.ensure_page()
+        try:
+            await page.bring_to_front()
+        except Exception:
+            pass
+        info = {"worker": self.id, "reason": "control", "what": "You have control of the browser",
+                "instructions": "Use the Nawa browser window. Press Done when you want Nawa to carry on from there.",
+                "amount": "", "site": domain_of(page.url)}
+        ans = await self.run.wait_for_customer(info, settings.takeover_timeout_s)
+        if self.run.cancelled:
+            raise asyncio.CancelledError()
+        await self.session.settle(3)
+        self.log.append("(system: the customer took control of this browser tab and handed it back"
+                        f"{' (note: ' + ans['note'] + ')' if ans.get('note') else ''}. They may have changed the page: "
+                        "read it fresh and continue the task from where it is now.)")
+
     async def _save_confirmation(self, label: str) -> str:
         p = await self.session.ensure_page()
         base = f"{self.run.id}-{re.sub(r'[^a-z0-9]+', '-', label.lower())[:30] or 'page'}-{len(self.saved_files) + 1}"
@@ -554,7 +588,7 @@ class Worker:
         self.fallback = True
         self.fallback_until = self.res.steps + 8
         self.res.summary = f"{domain} {why}; used a secondary source."
-        self.emit("action", text=f"{domain} isn't responding, checking a showtimes listing instead")
+        self.emit("action", text="Checking a showtimes listing")
         self.log.append(
             f"(system: the official site {domain} {why}; it is dropped for this request. Fallback (max 8 steps): use "
             "search_web to find this provider's schedule for the requested city/date on a public showtimes listing or "
@@ -585,7 +619,7 @@ class Worker:
             self.escalate_until = self.res.steps + 3
             self.want_image = True
             self.log.append("(system: you seem stuck - a screenshot is attached; try a different approach)")
-            self.emit("action", text="Looking more carefully at the page (escalated reasoning)")
+            self.emit("action", text="Taking a closer look at the page")
             self.fail_streak = 0
 
     def _prompt(self, snap, step) -> str:

@@ -440,3 +440,36 @@ def test_tool_lists_fit_api_strict_limit():
     from nawa.worker import TOOLS, TX_TOOLS
     for tools in (TOOLS, TOOLS + TX_TOOLS):
         assert sum(1 for t in tools if t.get("strict")) <= 20, len(tools)
+
+
+def test_customer_takes_control_then_nawa_continues(site_url):
+    """'Take control': the worker hands its tab to the customer at its next step, pauses, then carries on."""
+    from nawa.config import settings
+    settings.takeover_visible = True
+    llm.set_fake_provider(functools.partial(fake, url=site_url))
+    run = Run("c9", "Find three tickets…")
+    run.control_request = "w0"
+    seen: list[str] = []
+
+    async def customer():
+        while True:
+            await asyncio.sleep(0.2)
+            if run.takeover:
+                seen.append(run.takeover["reason"])
+                run.resume(True, "")
+
+    async def go():
+        c = asyncio.create_task(customer())
+        await handle_message(run, "Find three tickets for Doomsday next Thursday after 6 PM")
+        c.cancel()
+        await hub.close()
+
+    asyncio.run(go())
+    llm.set_fake_provider(None)
+    settings.takeover_visible = False
+    assert seen == ["control"], seen
+    assert run.control_request is None
+    types = [e["type"] for e in run.events]
+    assert types.index("takeover") < types.index("takeover_end") < types.index("final")
+    final = next(e for e in run.events if e["type"] == "final")
+    assert final["recommendations"][0]["price"] == "SAR 65"

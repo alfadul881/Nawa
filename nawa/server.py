@@ -50,7 +50,7 @@ def index():
 @app.get("/api/health")
 def health():
     return {"ok": True, "llm_key_configured": bool(os.environ.get("ANTHROPIC_API_KEY")),
-            "budget_sar": settings.budget_sar, "spent_sar_estimated": round(get_store().total_spend_sar(), 4),
+            "budget_sar": settings.budget_sar, "can_take_control": settings.takeover_visible, "spent_sar_estimated": round(get_store().total_spend_sar(), 4),
             "models": {"worker": settings.model_worker, "escalation": settings.model_escalation,
                        "planner": settings.model_planner, "synth": settings.model_synth}}
 
@@ -123,6 +123,22 @@ def resume(run_id: str, body: ResumeIn):
     if not run or not run.resume(body.done, body.note):
         raise HTTPException(409, "no takeover is waiting for this run")
     return {"resumed": True}
+
+
+class ControlIn(BaseModel):
+    worker: str
+
+
+@app.post("/api/runs/{run_id}/control")
+def take_control(run_id: str, body: ControlIn):
+    # The customer wants to drive the browser tab they are watching; the worker hands it over at its next step.
+    run = RUNS.get(run_id)
+    if not run or run.done:
+        raise HTTPException(404)
+    if not settings.takeover_visible:
+        raise HTTPException(409, "this Nawa has no browser window you can use (Docker/headless)")
+    run.control_request = body.worker
+    return {"requested": True}
 
 
 @app.get("/api/greeting")

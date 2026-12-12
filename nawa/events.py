@@ -23,6 +23,8 @@ class Run:
         # Secure customer takeover: while set, Nawa takes no screenshots, calls no model and touches no page.
         self.takeover: dict | None = None
         self._resume: asyncio.Future | None = None
+        # "Take control": the worker whose browser tab the customer wants to drive (handed over at its next step).
+        self.control_request: str | None = None
 
     async def wait_for_customer(self, info: dict, timeout_s: float) -> dict:
         """Pause until the customer says they finished (or cancelled) the sensitive step in the visible browser."""
