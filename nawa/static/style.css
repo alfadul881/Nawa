@@ -49,3 +49,5 @@ aside form{display:flex;gap:4px}aside input{min-width:0;flex:1}
 .takeover{border:2px solid #d9a400;background:#fff8e1;border-radius:10px;padding:10px 12px;margin:8px 0;color:#222}
 .takeover .row{margin-top:8px;display:flex;gap:8px}
 .card.booking{border:2px solid #2a8a3a;max-width:520px}
+
+body:not(.dev) .dev-only{display:none!important}

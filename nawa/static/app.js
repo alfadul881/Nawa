@@ -65,14 +65,16 @@ function follow(runId) {
       case 'action': $('.w-act', W(ev.worker, ev.title)).textContent = ev.text; break;
       case 'screen': $('img', W(ev.worker, ev.title)).src = `/api/runs/${runId}/screen/${ev.worker}?s=${ev.step}`; break;
       case 'finding': { const li = document.createElement('li'); li.textContent = ev.finding.summary; li.dir = 'auto'; $('.findings', W(ev.worker, ev.title)).appendChild(li); break; }
-      case 'worker_done': { const s = $('.w-status', W(ev.worker, ev.title)); s.textContent = ev.status; s.className = 'w-status st-' + ev.status;
-        $('.w-act', W(ev.worker)).textContent = ev.error ? ('⚠ ' + ev.error) : (ev.summary || ''); break; }
+      case 'worker_done': { const s = $('.w-status', W(ev.worker, ev.title)); s.textContent = FRIENDLY[ev.status] || ev.status; s.className = 'w-status st-' + ev.status;
+        const act = $('.w-act', W(ev.worker)); act.textContent = '';
+        const dev = document.createElement('span'); dev.className = 'dev-only'; dev.textContent = ev.error ? ('⚠ ' + ev.error) : (ev.summary || ''); act.appendChild(dev); break; }
+      case 'interim': renderFinal(ev, runId, true); break;
       case 'takeover': showTakeover(ev, runId, box); break;
       case 'takeover_end': { const t = $('.takeover', box); if (t) t.remove(); break; }
       case 'saved': $('.w-act', W(ev.worker)).textContent = 'Saved: ' + ev.files.join(', '); break;
       case 'memory': break;
       case 'final': renderFinal(ev, runId); break;
-      case 'metrics': { const d = document.createElement('div'); d.className = 'metrics';
+      case 'metrics': { const d = document.createElement('div'); d.className = 'metrics dev-only';
         d.textContent = `${ev.duration_s}s · est. ${ev.cost_sar_estimated.toFixed(3)} SAR · `;
         const a = document.createElement('a'); a.href = `/api/runs/${runId}/diagnostics`; a.target = '_blank'; a.textContent = 'diagnostics'; d.appendChild(a);
         chat.appendChild(d); scroll(); break; }
@@ -118,7 +120,9 @@ function renderBooking(b, runId) {
   chat.appendChild(c);
 }
 
-function renderFinal(ev, runId) {
+const FRIENDLY = { success: 'done', partial: 'partly checked', blocked: 'not responding', unavailable: 'not available', failed: 'couldn’t check' };
+
+function renderFinal(ev, runId, interim) {
   addMsg('assistant', ev.message || '');
   if (ev.booking) renderBooking(ev.booking, runId);
   const recs = ev.recommendations || [];
@@ -132,7 +136,7 @@ function renderFinal(ev, runId) {
         <div class="p">${esc(r.price)}</div><div>${esc(r.details)}</div><div class="meta">${esc(r.why)}</div>
         <div class="row">${r.url ? `<a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener">Open</a>` : ''}
         <button class="copy">Copy</button><button class="share">Share</button>
-        ${ev.purchase_offer && ev.purchase_offer.available && r.verified && r.total_amount > 0 ? '<button class="primary book">Book this…</button>' : ''}</div>`;
+        ${!interim && ev.purchase_offer && ev.purchase_offer.available && r.verified && r.total_amount > 0 ? '<button class="primary book">Book this…</button>' : ''}</div>`;
       const text = `${r.title}\n${r.provider} · ${r.when}\n${r.price}\n${r.details}\n${r.url}`;
       $('.copy', c).onclick = () => navigator.clipboard.writeText(text);
       $('.share', c).onclick = () => navigator.share ? navigator.share({ title: r.title, text, url: r.url || undefined }) : navigator.clipboard.writeText(text);
@@ -146,8 +150,8 @@ function renderFinal(ev, runId) {
     u.innerHTML = '<b>Not verified:</b> ' + ev.unknowns.map(esc).join(' · ');
     chat.appendChild(u);
   }
-  if (ev.purchase_offer && ev.purchase_offer.available && ev.purchase_offer.prompt) addMsg('assistant', ev.purchase_offer.prompt);
-  if (ev.error) { const d = document.createElement('div'); d.className = 'muted'; d.textContent = 'Diagnostic: ' + ev.error; chat.appendChild(d); }
+  if (!interim && ev.purchase_offer && ev.purchase_offer.available && ev.purchase_offer.prompt) addMsg('assistant', ev.purchase_offer.prompt);
+  if (ev.error) { const d = document.createElement('div'); d.className = 'muted dev-only'; d.textContent = 'Diagnostic: ' + ev.error; chat.appendChild(d); }
   scroll();
 }
 
@@ -207,7 +211,15 @@ setInterval(async () => {
   } catch (e) { /* server restarting */ }
 }, 3000);
 
-function greet() { addMsg('assistant', 'Hi, I’m Nawa. Tell me what you need: movies, padel, chalets, restaurants… أهلاً، وش تبي أسوي لك اليوم؟'); }
+function greet() {
+  fetch('/api/greeting').then((r) => r.json()).then((g) => addMsg('assistant', g.text))
+    .catch(() => addMsg('assistant', 'Hi, I’m Nawa. أهلاً! ايش تبغاني أسوي لك اليوم؟'));
+}
+// Developer details (timings, cost, diagnostics, internal errors) are hidden unless switched on.
+const devOn = () => localStorage.getItem('nawaDev') === '1';
+document.body.classList.toggle('dev', devOn());
+$('#dev-on').checked = devOn();
+$('#dev-on').onchange = (e) => { localStorage.setItem('nawaDev', e.target.checked ? '1' : '0'); document.body.classList.toggle('dev', e.target.checked); };
 greet();
 fetch('/api/health').then((r) => r.json()).then((h) => {
   if (!h.llm_key_configured) addMsg('assistant', '⚠ No model API key configured (ANTHROPIC_API_KEY in .env). I can’t think until it’s set.');

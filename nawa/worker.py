@@ -295,9 +295,17 @@ class Worker:
     async def _loop(self):
         s = self.session
         if self.task.start_url:
+            self.emit("action", text=f"Opening {domain_of(self.task.start_url)}")
             r = await s.goto(self.task.start_url)
             self.log.append(f"goto {self.task.start_url} -> {r}")
-            self.emit("action", text=f"Opening {domain_of(self.task.start_url)}")
+            if r.startswith(("SITE UNREACHABLE", "DOMAIN DOES NOT EXIST")) and not self.tx:
+                # Dead source: drop it at once (no model calls) so the answer comes from the sources that respond.
+                d = domain_of(self.task.start_url)
+                self.unreachable[d] = 2
+                self.res.domains.append(d)
+                self.res.status = "blocked"
+                self.res.summary = f"{d} did not load ({r.split(':')[0].lower()})."
+                return
         else:
             q = self.task.search_query or self.task.goal
             self.emit("action", text=f"Searching the web: {q}")

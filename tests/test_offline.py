@@ -363,3 +363,43 @@ def test_payment_button_never_pressed_by_nawa(site_url):
 def test_amount_above_authorization_blocks_payment():
     from nawa.worker import _amount
     assert _amount("SAR 1,105.50") == 1105.5 and _amount("") is None
+
+
+def test_saudi_entity_dictionary():
+    from nawa.entities import resolve_entities
+    names = lambda t: [e["canonical"] for e in resolve_entities(t)]
+    assert names("buy me tickets for avengers, I rather Seen cinema") == ["Scene Cinemas"]
+    assert "Scene Cinemas" not in names("I have seen this movie at vox")
+    assert names("ابغى تذاكر في سين سينما جده") == ["Scene Cinemas", "Jeddah"]
+    assert names("فوكس ولا موفي؟ فيلم الليلة") == ["VOX Cinemas", "Muvi Cinemas"]
+    assert "Riyadh" in names("قراند سينما بالرياض")
+
+
+def test_dead_source_dropped_without_model_calls():
+    from nawa.worker import Task, Worker
+
+    async def no_model(*a, **k):
+        raise AssertionError("a dead source must not cost model calls")
+
+    llm.set_fake_provider(no_model)
+    run = Run("c3", "x")
+
+    async def go():
+        r = await Worker(run, Task(title="Dead", goal="x", start_url="http://127.0.0.1:9/"), "w0").run_task()
+        await hub.close()
+        return r
+
+    r = asyncio.run(go())
+    llm.set_fake_provider(None)
+    assert r.status == "blocked" and r.steps == 0, r
+
+
+def test_greeting_uses_customer_dialect():
+    from fastapi.testclient import TestClient
+    from nawa import server
+    c = TestClient(server.app)
+    assert "ايش تبغاني" in c.get("/api/greeting").json()["text"]  # default Hijazi
+    store = get_store()
+    store.memory_set("dialect", "Najdi", "confirmed")
+    assert "وش تبي" in c.get("/api/greeting").json()["text"]
+    store.memory_delete("dialect")

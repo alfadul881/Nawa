@@ -19,6 +19,7 @@ class Run:
         self.started = time.time()
         self.screens: dict[str, bytes] = {}  # worker_id -> latest viewport jpeg (live view)
         self.task: asyncio.Task | None = None
+        self.jobs: list[asyncio.Task] = []
         # Secure customer takeover: while set, Nawa takes no screenshots, calls no model and touches no page.
         self.takeover: dict | None = None
         self._resume: asyncio.Future | None = None
@@ -61,6 +62,9 @@ class Run:
         self.cancelled = True
         if self._resume is not None and not self._resume.done():
             self._resume.set_result({"done": False, "note": "stopped"})
+        for j in self.jobs:
+            if not j.done():
+                j.cancel()
         if self.task and not self.task.done():
             self.task.cancel()
 

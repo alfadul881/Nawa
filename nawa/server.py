@@ -125,6 +125,15 @@ def resume(run_id: str, body: ResumeIn):
     return {"resumed": True}
 
 
+@app.get("/api/greeting")
+def greeting():
+    from .orchestrator import customer_dialect
+    ar = {"hijazi": "أهلاً! ايش تبغاني أسوي لك اليوم؟", "najdi": "هلا! وش تبي أسوي لك اليوم؟",
+          "eastern": "هلا والله! شنو تبي أسوي لك اليوم؟", "southern": "يا هلا! وش تبغى أسوي لك اليوم؟",
+          "msa": "أهلاً! كيف أستطيع مساعدتك اليوم؟"}
+    return {"text": "Hi, I’m Nawa: movies, tickets, plans. " + ar.get(customer_dialect(), ar["hijazi"])}
+
+
 @app.get("/api/takeovers")
 def takeovers():
     # Lets any open Nawa tab show "Your turn" for a waiting run, even one started elsewhere or in a closed tab.

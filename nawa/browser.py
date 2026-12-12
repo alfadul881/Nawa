@@ -334,14 +334,15 @@ class BrowserSession:
         resp, err = None, None
         for attempt in range(2):
             try:
-                resp = await p.goto(url, wait_until="domcontentloaded", timeout=30000)
+                # ~20 s in total for a site that does not answer: then it is reported as unreachable.
+                resp = await p.goto(url, wait_until="domcontentloaded", timeout=12000 if attempt == 0 else 8000)
                 err = None
                 break
             except Exception as e:
                 err = e
                 if "ERR_NAME_NOT_RESOLVED" in str(e):
                     break
-                await asyncio.sleep(2)
+                await asyncio.sleep(1)
         if err is not None:
             msg = str(err).split("\n")[0][:200]
             kind = "DOMAIN DOES NOT EXIST" if "ERR_NAME_NOT_RESOLVED" in msg else "SITE UNREACHABLE"

@@ -15,6 +15,7 @@ from .dates import calendar_context, now_local, resolve_relative
 from .events import Run
 from .llm import BudgetExceeded, LLMUnavailable, complete
 from .store import get_store
+from .entities import dictionary_text, resolve_entities
 from .worker import Task, Worker, WorkerResult
 
 PERSONA = """You are Nawa (نوى), a warm, sharp, practical personal assistant for a customer in Saudi Arabia.
@@ -29,10 +30,16 @@ You are the PLANNER. Decide how to handle the customer's latest message and outp
 
 mode:
 - "chat": answer directly (greetings, small talk, questions you can answer, memory questions). Put the answer in reply.
-- "clarify": ONLY if a missing detail materially changes the outcome and cannot be reasonably assumed. One short question.
+- "clarify": almost never. ONLY when two different entities are equally plausible for what the customer wrote, or a
+  purchase would be wrong without the detail. Never ask for the city (use the home city from memory), the date
+  (default: today/tonight, or the next sensible day), time of day (default: all remaining showtimes) or which chain
+  (check the preferred one first plus the other major chains). Assume, say the assumption in one short line, start.
+  Phonetic spellings are normal: "Seen" = Scene Cinemas, "فوكس" = VOX, "موفي" = Muvi (see RESOLVED NAMES and the
+  dictionary). Quantity missing: check for 2 seats and say so.
 - "research": the request needs live information from websites. reply = one short natural acknowledgement that states
   key resolved details/assumptions (e.g. the exact date), in the customer's language.
 
+If the customer names a preferred provider, its task comes first and gets the most specific goal.
 For research, create 1-4 independent browser tasks that can run in parallel, typically one per provider/website
 (e.g. one per cinema chain, one per booking platform), plus optionally one task for discounts/offers if relevant.
 Each task goal must be self-contained and specific: what to find, the resolved date (YYYY-MM-DD and weekday), time
@@ -86,9 +93,11 @@ Rules:
 - Compare the verified options against the request and recommend the best ones (max 5 cards), best first.
 - price: as seen (with currency), or "unknown". If the page printed no currency, say so ("105.00, currency not
   printed, likely SAR"); do not present an assumed currency as seen. verified=true only if the facts on the card come from findings.
-- If a worker was blocked or failed, say so plainly (that is not the same as "no results"). If the item is unavailable,
+- If a worker was blocked or failed, say so in ONE short plain line in the customer's language and dialect, e.g.
+  "VOX ما رد عليّ، كمّلت من الباقين" / "VOX didn't respond, so I went with the others". Never mention error codes,
+  HTTP, timeouts, workers, tools, steps or internal attempts; that is not the same as "no results". If the item is unavailable,
   show that the search actually happened (which sites were checked) and offer verified alternatives.
-- unknowns: material things you could not verify (e.g. adjacent seats require login, bank discount terms).
+- unknowns: at most 3 short customer-meaningful items, no technical wording; material things you could not verify (e.g. adjacent seats require login, bank discount terms).
 - message: short, natural, in the customer's language; lead with the answer; mention key assumptions once.
   Markdown allowed. Do not repeat every card detail in the message.
 - total_amount: the verified payable total for the customer's requested quantity as a number (e.g. 105.0), or 0 if no
@@ -119,6 +128,34 @@ SYNTH_SCHEMA = {
 
 # conversation_id -> list of {"role": "user"|"assistant", "content": str}
 CONVERSATIONS: dict[str, list[dict]] = {}
+
+
+DIALECTS = {
+    "hijazi": "Hijazi (Jeddah/Makkah). Use ايش (not وش), أبغى/تبغى (not أبي/تبي), دحين/الحين→دحين, كدا, مرة (very), "
+              "زي (like), فين (where). Greeting example: أهلاً! ايش تبغاني أسوي لك اليوم؟",
+    "najdi": "Najdi (Riyadh/Qassim). Use وش, أبي/تبي, الحين, مرّة. Greeting example: هلا! وش تبي أسوي لك اليوم؟",
+    "eastern": "Eastern Province (Sharqawi). Use شنو/وش, أبي, الحين. Greeting example: هلا والله! شنو تبي أسوي لك اليوم؟",
+    "southern": "Southern (Asir/Jazan). Friendly southern Saudi forms. Greeting example: يا هلا! وش تبغى أسوي لك اليوم؟",
+    "msa": "Modern Standard Arabic. Greeting example: أهلاً! كيف أستطيع مساعدتك اليوم؟",
+}
+
+
+def customer_dialect() -> str:
+    store = get_store()
+    if store.memory_enabled():
+        for m in store.memory_all():
+            if m["key"].lower() in ("dialect", "arabic_dialect", "لهجة"):
+                v = m["value"].lower()
+                for k in DIALECTS:
+                    if k in v or (k == "hijazi" and "حجاز" in v) or (k == "najdi" and "نجد" in v):
+                        return k
+    return settings.default_dialect if settings.default_dialect in DIALECTS else "hijazi"
+
+
+def _dialect_block() -> str:
+    d = customer_dialect()
+    return (f"CUSTOMER ARABIC DIALECT: {DIALECTS[d]} When you reply in Arabic, write in this dialect (not another "
+            "Saudi dialect). If the customer corrects your dialect, add memory_updates key=dialect.")
 
 
 def _memory_block() -> str:
@@ -158,7 +195,11 @@ async def handle_message(run: Run, text: str) -> None:
         resolved = resolve_relative(text, now)
         resolved_txt = ("\nRESOLVED DATE REFERENCES (deterministic; use exactly these and state them as assumptions):\n" +
                         "\n".join(resolved)) if resolved else ""
-        planner_user = (f"CALENDAR:\n{calendar_context(now)}{resolved_txt}\n\nCUSTOMER MEMORY:\n{_memory_block()}\n\n"
+        ents = resolve_entities(text)
+        ents_txt = ("\nRESOLVED NAMES (Saudi spelling dictionary; treat as what the customer meant and say it in one short "
+                    "phrase):\n" + "\n".join(f"- “{e['said']}” = {e['canonical']} ({e['kind']})" for e in ents)) if ents else ""
+        planner_user = (f"CALENDAR:\n{calendar_context(now)}{resolved_txt}{ents_txt}\n\nSAUDI NAME DICTIONARY (how customers "
+                        f"write providers and cities):\n{dictionary_text()}\n\n{_dialect_block()}\n\nCUSTOMER MEMORY:\n{_memory_block()}\n\n"
                         f"KNOWN SITES (operational knowledge):\n{_known_sites()}\n\n"
                         f"CONVERSATION SO FAR:\n{convo}\n\nLATEST CUSTOMER MESSAGE:\n{text}")
         pres = await complete(run_id=run.id, purpose="planner", model=settings.model_planner, system=PLANNER_SYSTEM,
@@ -188,13 +229,28 @@ async def handle_message(run: Run, text: str) -> None:
                       siblings=[o["title"] for o in raw if o is not t]) for t in raw]
         sem = asyncio.Semaphore(settings.max_workers)
 
-        async def run_one(i: int, t: Task) -> WorkerResult:
-            async with sem:
-                run.emit("worker_start", worker=f"w{i}", title=t.title)
-                return await Worker(run, t, f"w{i}").run_task()
+        workers = [Worker(run, t, f"w{i}") for i, t in enumerate(tasks)]
 
-        results = await asyncio.gather(*(run_one(i, t) for i, t in enumerate(tasks)), return_exceptions=True)
-        results = [r for r in results if isinstance(r, WorkerResult)]
+        async def run_one(w: Worker) -> WorkerResult:
+            async with sem:
+                run.emit("worker_start", worker=w.id, title=w.task.title)
+                return await w.run_task()
+
+        jobs = [asyncio.create_task(run_one(w)) for w in workers]
+        run.jobs = jobs  # cancelled with the run
+        done, pending = await asyncio.wait(jobs, timeout=settings.answer_after_s)
+        if pending and any(w.res.findings for w in workers):
+            # Early answer from what is verified so far; the remaining sources keep working.
+            partial = [w.res for w in workers if w.res.findings or w.res.status != "failed" or w.res.summary]
+            still = [w.task.title for w, j in zip(workers, jobs) if j in pending]
+            run.emit("status", text="Sharing what I have so far…")
+            early = await _synthesize(run, text, plan, partial, partial_note=(
+                "EARLY ANSWER: other sources are still being checked (" + ", ".join(still) + "). Give the best verified "
+                "options so far and say in one short line that you're still checking those. Findings so far stay verified."))
+            run.emit("interim", **early)
+        if pending:
+            await asyncio.wait(pending)
+        results = [j.result() for j in jobs if not j.cancelled() and j.exception() is None]
 
         run.emit("status", text="Comparing what I verified…")
         final = await _synthesize(run, text, plan, results)
@@ -232,13 +288,13 @@ async def handle_message(run: Run, text: str) -> None:
         run.emit("done", status=status)
 
 
-async def _synthesize(run: Run, text: str, plan: dict, results: list[WorkerResult]) -> dict:
+async def _synthesize(run: Run, text: str, plan: dict, results: list[WorkerResult], partial_note: str = "") -> dict:
     payload = []
     for r in results:
         payload.append({"task": r.title, "status": r.status, "summary": r.summary, "error": r.error,
                         "sites_visited": sorted(set(r.domains))[:10], "findings": r.findings})
     user = (f"CUSTOMER REQUEST: {text}\nRESOLVED: {plan.get('constraints', '')}\nASSUMPTIONS: {plan.get('assumptions', [])}\n"
-            f"LANGUAGE: {plan.get('language', '')}\n\nWORKER RESULTS:\n{json.dumps(payload, ensure_ascii=False)[:60000]}")
+            f"LANGUAGE: {plan.get('language', '')}\n{_dialect_block()}\n{partial_note}\n\nWORKER RESULTS:\n{json.dumps(payload, ensure_ascii=False)[:60000]}")
     try:
         res = await complete(run_id=run.id, purpose="synthesis", model=settings.model_synth, system=SYNTH_SYSTEM,
                              messages=[{"role": "user", "content": user}], output_schema=SYNTH_SCHEMA,
