@@ -3,8 +3,6 @@ services:
     build: .
     ports: ["8000:8000"]
     env_file: .env
-    environment:
-      NAWA_HEADLESS: "true"
     volumes: ["nawa-data:/data"]
     shm_size: "1gb"
 volumes:

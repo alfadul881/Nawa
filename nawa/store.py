@@ -60,8 +60,8 @@ class Store:
         return (inp * pi + cache_read * pi * 0.1 + cache_write * pi * 1.25 + out * po) / 1_000_000
 
     def record_usage(self, run_id: str, purpose: str, model: str, inp: int, out: int,
-                     cache_read: int = 0, cache_write: int = 0) -> float:
-        usd = self.estimate_usd(model, inp, out, cache_read, cache_write)
+                     cache_read: int = 0, cache_write: int = 0, extra_usd: float = 0.0) -> float:
+        usd = self.estimate_usd(model, inp, out, cache_read, cache_write) + extra_usd
         sar = usd * USD_TO_SAR
         self._exec(
             "INSERT INTO ledger (ts, run_id, purpose, model, input_tokens, output_tokens, cache_read, cache_write, cost_usd, cost_sar) "
@@ -131,6 +131,8 @@ class Store:
         )
 
     def add_lesson(self, domain: str, category: str, lesson: str, success: bool) -> None:
+        if not domain or "." not in domain:
+            return
         now = time.time()
         self._exec(
             "INSERT INTO knowledge (domain, category, lesson, successes, failures, created, last_validated) VALUES (?,?,?,?,?,?,?) "

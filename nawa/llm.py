@@ -149,3 +149,48 @@ async def _call_anthropic(model, system, messages, tools, output_schema, effort,
         "cache_write": getattr(u, "cache_creation_input_tokens", 0) or 0,
     }
     return LLMResult(text=text, tool_calls=calls, stop_reason=resp.stop_reason or "", model=resp.model or model, usage=usage)
+
+
+WEB_SEARCH_USD_PER_CALL = 0.01  # $10 per 1,000 searches (list price)
+
+
+async def web_search(*, run_id: str, query: str, model: str, max_uses: int = 2) -> list[dict]:
+    """Discover pages via the model provider's web search tool. Returns [{title, url, snippet}].
+    Used because scraping search engines from a headless browser proved unreliable (real run #1)."""
+    store = get_store()
+    if store.total_spend_sar() >= settings.budget_sar:
+        raise BudgetExceeded("Experiment budget reached.")
+    if _fake is not None:
+        return []
+    client = _anthropic()
+    tools = [{"type": settings.web_search_tool, "name": "web_search", "max_uses": max_uses,
+              "user_location": {"type": "approximate", "country": "SA", "city": settings.home_city,
+                                "timezone": settings.timezone}}]
+    messages: list = [{"role": "user", "content": (
+        "Search the web for: " + query + "\nPrefer official provider sites (Saudi Arabia). Reply ONLY with a JSON object "
+        '{"results":[{"title":"...","url":"https://...","snippet":"..."}]} listing up to 8 of the most relevant result '
+        "pages you found (real URLs from the search results only).")}]
+    resp = None
+    for _ in range(3):
+        resp = await client.messages.create(model=model, max_tokens=2000, tools=tools, messages=messages,
+                                             output_config={"effort": "low"})
+        u = resp.usage
+        stu = getattr(u, "server_tool_use", None)
+        n = (getattr(stu, "web_search_requests", 0) or 0) if stu else 0
+        sar = store.record_usage(run_id, "web_search", model, u.input_tokens or 0, u.output_tokens or 0,
+                                 getattr(u, "cache_read_input_tokens", 0) or 0, getattr(u, "cache_creation_input_tokens", 0) or 0,
+                                 extra_usd=n * WEB_SEARCH_USD_PER_CALL)
+        if resp.stop_reason != "pause_turn":
+            break
+        messages.append({"role": "assistant", "content": resp.content})
+    text = "".join(b.text for b in resp.content if getattr(b, "type", "") == "text")
+    try:
+        data = LLMResult(text, [], "", model).json()
+        return [r for r in data.get("results", []) if str(r.get("url", "")).startswith("http")][:8]
+    except Exception:
+        # Fall back to raw result blocks.
+        out = []
+        for b in resp.content:
+            if getattr(b, "type", "") == "web_search_tool_result" and isinstance(b.content, list):
+                out += [{"title": r.title, "url": r.url, "snippet": ""} for r in b.content]
+        return out[:8]

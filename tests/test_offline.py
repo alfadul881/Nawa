@@ -95,7 +95,7 @@ async def fake(purpose, model, system, messages, tools, *, url):
                  ToolCall("2", "record_finding", {"kind": "discount", "summary": "20% off AlRajhi Thursdays", "details": "",
                                                   "evidence": "Bank offer: 20% off", "url": "", "image_url": ""}),
                  ToolCall("3", "finish", {"status": "success", "summary": "done",
-                                          "lessons": ["Showtimes appear after clicking a day label; seat map opens on showtime click."]})]
+                                          "lessons": [{"domain": "127.0.0.1", "lesson": "Showtimes appear after clicking a day label; seat map opens on showtime click."}]})]
     elif "Showtimes Thu 17" in page:
         calls = [ToolCall("1", "record_finding", {"kind": "screening", "summary": "Doomsday 19:30 SAR 65", "details": "time=19:30",
                                                   "evidence": "Doomsday 19:30 SAR 65", "url": "", "image_url": ""}),

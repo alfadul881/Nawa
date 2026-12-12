@@ -6,4 +6,7 @@ COPY requirements.txt .
 RUN pip install --break-system-packages -r requirements.txt
 COPY nawa ./nawa
 EXPOSE 8000
-CMD ["python3", "-m", "uvicorn", "nawa.server:app", "--host", "0.0.0.0", "--port", "8000"]
+# A real (headed) Chromium on a virtual display: a normal browser, not the headless variant many sites reject.
+ENV NAWA_HEADLESS=false
+COPY entrypoint.sh /entrypoint.sh
+CMD ["/bin/sh", "/entrypoint.sh"]

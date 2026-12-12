@@ -54,6 +54,13 @@ class Settings:
     worker_timeout_s: int = field(default_factory=lambda: int(_env("NAWA_WORKER_TIMEOUT_S", "300")))
     timezone: str = field(default_factory=lambda: _env("NAWA_TZ", "Asia/Riyadh"))
     home_city: str = field(default_factory=lambda: _env("NAWA_HOME_CITY", "Jeddah"))
+    # "api" = model provider's web search tool (reliable, ~0.04 SAR/search); "browser" = DuckDuckGo/Bing in the browser (free, flaky)
+    search_mode: str = field(default_factory=lambda: _env("NAWA_SEARCH", "api"))
+    web_search_tool: str = field(default_factory=lambda: _env("NAWA_WEB_SEARCH_TOOL", "web_search_20250305"))
+    model_search: str = field(default_factory=lambda: _env("NAWA_MODEL_SEARCH", "claude-haiku-5-5"))
+    # Browser: "chromium" = full Chromium in new headless mode (closer to a normal browser than headless-shell);
+    # "chrome" = installed Google Chrome (native Windows runs). Empty = Playwright default.
+    browser_channel: str = field(default_factory=lambda: _env("NAWA_BROWSER_CHANNEL", "chromium"))
     llm_provider: str = field(default_factory=lambda: _env("NAWA_LLM_PROVIDER", "anthropic"))
 
 

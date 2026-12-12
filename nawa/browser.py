@@ -16,8 +16,11 @@ from playwright.async_api import Browser, BrowserContext, Frame, Page, async_pla
 from .config import settings
 
 SNAPSHOT_JS = (Path(__file__).parent / "snapshot.js").read_text()
-UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
-      "Chrome/131.0.0.0 Safari/537.36")
+BUSY_JS = """() => !!document.querySelector('[aria-busy=true]') || Array.from(document.querySelectorAll(
+  '[class*=spinner],[class*=loading],[class*=loader],[class*=skeleton],[class*=Spinner],[class*=Loading]')).some(e => {
+  const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
+  return r.width > 4 && r.height > 4 && s.display !== 'none' && s.visibility !== 'hidden' && parseFloat(s.opacity) > 0; })"""
+FP_JS = "() => location.href + '|' + document.body.innerText.length + '|' + document.querySelectorAll('*').length"
 MASK_CSS = ("input[type=password],input[autocomplete^=cc-],input[autocomplete=one-time-code],"
             "input[name*=card i],input[name*=cvv i],input[name*=cvc i],input[name*=otp i]"
             "{filter:blur(8px)!important;-webkit-text-security:disc!important}")
@@ -100,10 +103,13 @@ class BrowserHub:
         async with self._lock:
             if self._browser is None or not self._browser.is_connected():
                 self._pw = self._pw or await async_playwright().start()
-                kw = dict(headless=settings.headless, args=["--disable-blink-features=AutomationControlled", "--lang=en-US"])
-                path = settings.chrome_path or (os.path.exists("/usr/bin/google-chrome") and "/usr/bin/google-chrome") or None
+                kw = dict(headless=settings.headless, args=["--lang=en-US"])
+                path = settings.chrome_path or (
+                    os.path.exists("/usr/bin/google-chrome") and settings.browser_channel != "chrome" and "/usr/bin/google-chrome") or None
                 if path:
                     kw["executable_path"] = path
+                elif settings.browser_channel:
+                    kw["channel"] = settings.browser_channel
                 self._browser = await self._pw.chromium.launch(**kw)
             return self._browser
 
@@ -111,7 +117,7 @@ class BrowserHub:
         b = await self.browser()
         lat, lon = (float(x) for x in os.environ.get("NAWA_GEO", "21.5433,39.1728").split(","))
         ctx = await b.new_context(
-            user_agent=UA, locale="en-US", timezone_id=settings.timezone, viewport={"width": 1366, "height": 900},
+            locale="en-US", timezone_id=settings.timezone, viewport={"width": 1366, "height": 900},
             geolocation={"latitude": lat, "longitude": lon}, permissions=["geolocation"],
             extra_http_headers={"Accept-Language": "en-US,en;q=0.9,ar;q=0.8"},
         )
@@ -164,6 +170,21 @@ class BrowserSession:
         except Exception:
             pass
         await asyncio.sleep(0.4)
+        # Deterministic wait for visible spinners/skeletons (saves model steps on slow sites).
+        for _ in range(16):
+            try:
+                if not await p.evaluate(BUSY_JS):
+                    break
+            except Exception:
+                break
+            await asyncio.sleep(0.5)
+
+    async def fingerprint(self) -> str:
+        try:
+            return await (await self.ensure_page()).evaluate(FP_JS)
+        except Exception:
+            return ""
+
 
     async def snapshot(self) -> Snapshot:
         p = await self.ensure_page()
@@ -249,10 +270,21 @@ class BrowserSession:
         if not re.match(r"^https?://", url):
             url = "https://" + url
         p = await self.ensure_page()
-        try:
-            resp = await p.goto(url, wait_until="domcontentloaded", timeout=30000)
-        except Exception as e:
-            return f"Navigation failed: {type(e).__name__}: {str(e)[:200]}"
+        resp, err = None, None
+        for attempt in range(2):
+            try:
+                resp = await p.goto(url, wait_until="domcontentloaded", timeout=30000)
+                err = None
+                break
+            except Exception as e:
+                err = e
+                if "ERR_NAME_NOT_RESOLVED" in str(e):
+                    break
+                await asyncio.sleep(2)
+        if err is not None:
+            msg = str(err).split("\n")[0][:200]
+            kind = "DOMAIN DOES NOT EXIST" if "ERR_NAME_NOT_RESOLVED" in msg else "SITE UNREACHABLE"
+            return f"{kind}: {msg}"
         await self.settle()
         status = resp.status if resp else "?"
         return f"Opened {p.url} (HTTP {status})"
@@ -261,6 +293,7 @@ class BrowserSession:
         e = self._elem(eid)
         p = await self.ensure_page()
         before = p.url
+        fp0 = await self.fingerprint()
         loc = self._locator(eid)
         try:
             await loc.click(timeout=5000)
@@ -276,7 +309,8 @@ class BrowserSession:
         p2 = await self.ensure_page()
         moved = " Page navigated to " + p2.url if p2.url != before else ""
         tab = " (switched to new tab)" if p2 is not p else ""
-        return f"Clicked [{eid}] \"{e['label'][:50]}\".{moved}{tab}"
+        same = " WARNING: no visible change on the page after this click." if (not moved and not tab and fp0 and fp0 == await self.fingerprint()) else ""
+        return f"Clicked [{eid}] \"{e['label'][:50]}\".{moved}{tab}{same}"
 
     async def click_xy(self, x: int, y: int) -> str:
         p = await self.ensure_page()
@@ -372,7 +406,16 @@ class BrowserSession:
             try:
                 await page.goto(f"https://www.bing.com/search?q={quote_plus(query)}&cc=SA", wait_until="domcontentloaded", timeout=20000)
                 for a in (await page.query_selector_all("li.b_algo h2 a"))[:limit]:
-                    results.append({"title": (await a.inner_text()).strip(), "url": await a.get_attribute("href") or ""})
+                    href = await a.get_attribute("href") or ""
+                    if "bing.com/ck/a" in href:
+                        u = parse_qs(urlparse(href).query).get("u", [""])[0]
+                        if u.startswith("a1"):
+                            try:
+                                href = base64.urlsafe_b64decode(u[2:] + "=" * (-len(u[2:]) % 4)).decode()
+                            except Exception:
+                                pass
+                    title = (await a.text_content() or "").strip()
+                    results.append({"title": title, "url": href})
             except Exception:
                 pass
         await page.close()

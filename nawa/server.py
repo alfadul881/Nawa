@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from .events import RUNS, Run
 from .orchestrator import CONVERSATIONS, handle_authorized, handle_message
 from .store import get_store
 
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
 app = FastAPI(title="Nawa")
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
