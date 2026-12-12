@@ -46,6 +46,8 @@ How you work:
   selection_verified is true. If selection_verified is false, do not click seats or coordinates yourself: report the
   check output (covered, retries) as the blocker. If released is false, record which seats stayed selected in your summary; do not
   call check_seats_total again for the same seats just to release them. Never press proceed/pay/checkout.
+  A verified check is recorded automatically as a seats_total finding; never describe it as unverified later.
+  To check another session of the same film, go to its seat-page URL directly when you have it, instead of the movie page.
 - Use look when the snapshot is not enough (seat maps, canvas, icons-only controls). Its image shows red id labels.
 - Record each verified fact with record_finding AS SOON AS you see it (screening time, price, hall/format, seat
   availability, discount terms...). Include the exact evidence text. Never invent or estimate a value as verified.
@@ -498,7 +500,22 @@ class Worker:
             elif name == "check_seats_total":
                 self.emit("action", text=f"Checking the price for seats {', '.join(a['seats'])}")
                 from .seatcheck import check_seats_total
-                rep = await check_seats_total(await s.ensure_page(), [str(x).upper().replace(" ", "") for x in a["seats"]], s.settle)
+                pg = await s.ensure_page()
+                rep = await check_seats_total(pg, [str(x).upper().replace(" ", "") for x in a["seats"]], s.settle)
+                if rep.get("ok") and rep.get("selection_verified"):
+                    # Deterministic evidence: record it ourselves so no later summary can downgrade it.
+                    ctx = await pg.evaluate("() => [document.title, ...Array.from(document.querySelectorAll('h1,h2,h3')).map(e => e.innerText.trim())].filter(Boolean).slice(0, 5).join(' | ')")
+                    f = {"kind": "seats_total",
+                         "summary": f"Seats {', '.join(rep['selected_after_click'])} selected and verified on the live seat map; "
+                                    + "; ".join(l for l in rep.get("price_summary", []) if re.search(r"total|incl", l, re.I))[:300],
+                         "details": _clean(f"page={ctx}; fees_included={rep.get('fees_included')}; released={rep.get('released')}; "
+                                           f"still_selected={rep.get('selected_after_release')}")[:600],
+                         "evidence": _clean(" / ".join(rep.get("price_summary", [])))[:600],
+                         "url": pg.url, "image_url": "", "source": domain_of(pg.url),
+                         "verified_at": time.strftime("%Y-%m-%d %H:%M"), "machine_verified": True}
+                    self.res.findings.append(f)
+                    self.emit("finding", finding=f)
+                    rep["auto_finding"] = "recorded (kind=seats_total). Also record the session (cinema, date, time, format) if not yet recorded."
                 out = json.dumps(rep, ensure_ascii=False)[:5000]
                 self.emit("tool_output", tool=name, output=out)
             elif name == "get_images":
