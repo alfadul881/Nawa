@@ -192,3 +192,12 @@ def test_read_seat_map(site_url):
     blocks = [b["size"] for b in data["blocks"]]
     # seats F1..F8, sold 2,3,6 -> available runs: [1], [4,5], [7,8]
     assert sorted(blocks) == [2, 2], data
+
+
+def test_resolve_relative_deterministic():
+    from nawa.dates import resolve_relative
+    sat = datetime(2026, 12, 12, 16, 0, tzinfo=ZoneInfo("Asia/Riyadh"))
+    r = resolve_relative("Find tickets next Thursday after 6 PM", sat)
+    assert any("2026-12-17" in x for x in r)
+    r = resolve_relative("ابي تذاكر الخميس الجاي", sat)
+    assert any("2026-12-17" in x for x in r)

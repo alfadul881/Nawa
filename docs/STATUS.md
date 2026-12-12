@@ -85,6 +85,12 @@ Runs happen on the founder's PC (the dev sandbox cannot reach consumer sites). R
   The Muvi worker hit the step limit and lost its summary. The click-loop refusal fired, and no transient VOX lessons
   remain.
 
+### Cinema run 13: commit 62b0cc0
+The planner resolved "next Thursday" as 24 Dec (runs 1–12: 17 Dec). The model's date interpretation was
+inconsistent. The film isn't listed in Jeddah on 24 Dec, so no seat map was reached. 218 s, 0.70 SAR. **Fix:**
+weekday/tomorrow/tonight/weekend references (EN + Saudi Arabic) are now resolved deterministically in code and
+handed to the planner as fixed facts (convention: first such weekday after today, stated to the customer).
+
 ### Cinema run 12 (native Chrome): commit 261ed19
 read_seat_map was called and its legend was mapped correctly, but the worker never acted on the blocks. **Root
 cause:** data-tool results reached the model cut to 600 characters, so the blocks never arrived, and the worker
@@ -146,7 +152,8 @@ repeated wait/look; lessons tagged with their domain (no more `chromewebdata`); 
 | 2026-12-12 | Cinema run 8 + chalet run 9 | 1.76 |
 | 2026-12-12 | Chalet run 10 + cinema run 11 | 0.86 |
 | 2026-12-12 | Cinema run 12 | 0.54 |
-| | **Total estimated to date** | **≈ 9.4** |
+| 2026-12-12 | Cinema run 13 | 0.70 |
+| | **Total estimated to date** | **≈ 10.1** |
 
 Expected order of magnitude (estimate, to be measured): one cinema request with 2–3 workers × ~20 steps on
 Haiku 5.5 plus Sonnet 5.5 planning/synthesis ≈ 0.2–0.6 SAR.

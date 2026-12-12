@@ -10,7 +10,7 @@ import json
 import time
 
 from .config import settings
-from .dates import calendar_context, now_local
+from .dates import calendar_context, now_local, resolve_relative
 from .events import Run
 from .llm import BudgetExceeded, LLMUnavailable, complete
 from .store import get_store
@@ -141,7 +141,10 @@ async def handle_message(run: Run, text: str) -> None:
         now = now_local(settings.timezone)
         run.emit("status", text="Understanding your request…")
         convo = "\n".join(f"{m['role'].upper()}: {m['content'][:1500]}" for m in history[-10:]) or "(new conversation)"
-        planner_user = (f"CALENDAR:\n{calendar_context(now)}\n\nCUSTOMER MEMORY:\n{_memory_block()}\n\n"
+        resolved = resolve_relative(text, now)
+        resolved_txt = ("\nRESOLVED DATE REFERENCES (deterministic; use exactly these and state them as assumptions):\n" +
+                        "\n".join(resolved)) if resolved else ""
+        planner_user = (f"CALENDAR:\n{calendar_context(now)}{resolved_txt}\n\nCUSTOMER MEMORY:\n{_memory_block()}\n\n"
                         f"KNOWN SITES (operational knowledge):\n{_known_sites()}\n\n"
                         f"CONVERSATION SO FAR:\n{convo}\n\nLATEST CUSTOMER MESSAGE:\n{text}")
         pres = await complete(run_id=run.id, purpose="planner", model=settings.model_planner, system=PLANNER_SYSTEM,
