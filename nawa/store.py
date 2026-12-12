@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 import threading
 import time
@@ -28,6 +29,7 @@ CREATE TABLE IF NOT EXISTS sites (
   domain TEXT PRIMARY KEY, category TEXT, entry_url TEXT, notes TEXT,
   successes INTEGER DEFAULT 0, failures INTEGER DEFAULT 0, last_status TEXT, updated REAL
 );
+CREATE TABLE IF NOT EXISTS search_cache (query TEXT PRIMARY KEY, results TEXT, ts REAL);
 CREATE TABLE IF NOT EXISTS runs (
   run_id TEXT PRIMARY KEY, ts REAL, request TEXT, status TEXT, duration_s REAL, cost_sar REAL, summary TEXT
 );
@@ -42,6 +44,13 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.executescript(_SCHEMA)
         self.db.commit()
+        self._purge_transient_lessons()
+
+    def _purge_transient_lessons(self) -> None:
+        rows = self._all("SELECT domain, lesson FROM knowledge")
+        for r in rows:
+            if self.TRANSIENT.search(r["lesson"]):
+                self._exec("DELETE FROM knowledge WHERE domain=? AND lesson=?", (r["domain"], r["lesson"]))
 
     def _exec(self, sql: str, args: tuple = ()) -> sqlite3.Cursor:
         with self._lock:
@@ -124,15 +133,31 @@ class Store:
             return self._all("SELECT * FROM sites WHERE category=? ORDER BY successes DESC", (category,))
         return self._all("SELECT * FROM sites ORDER BY category, successes DESC")
 
-    def lessons_for(self, domain: str, limit: int = 12) -> list[dict]:
+    def lessons_for(self, domain: str, limit: int = 6) -> list[dict]:
         return self._all(
             "SELECT * FROM knowledge WHERE domain=? AND successes >= failures ORDER BY successes DESC, last_validated DESC LIMIT ?",
             (domain, limit),
         )
 
+    # Lessons are procedural knowledge only. Transient states (blocked, unreachable, no results) must not become
+    # "knowledge": in run 5 such a lesson made a worker discard showtimes it had read on the official page.
+    TRANSIENT = re.compile(r"\b(unreachable|blocked|block|captcha|denied|error|not verified|unverified|cannot be reached|"
+                           r"don'?t retry|do not retry|failed|no results|not available|unavailable|snippet)\b", re.I)
+
+    @staticmethod
+    def _tokens(t: str) -> set:
+        return set(re.findall(r"[a-z0-9\u0600-\u06ff/?=]+", t.lower())) - {"the", "a", "to", "and", "of", "on", "in", "is", "for", "then"}
+
     def add_lesson(self, domain: str, category: str, lesson: str, success: bool) -> None:
-        if not domain or "." not in domain:
+        if not domain or "." not in domain or not lesson.strip() or self.TRANSIENT.search(lesson):
             return
+        # De-duplicate: a near-identical lesson reinforces the existing one instead of adding another.
+        new = self._tokens(lesson)
+        for row in self._all("SELECT lesson FROM knowledge WHERE domain=?", (domain,)):
+            old = self._tokens(row["lesson"])
+            if new and old and len(new & old) / len(new | old) >= 0.5:
+                lesson = row["lesson"]
+                break
         now = time.time()
         self._exec(
             "INSERT INTO knowledge (domain, category, lesson, successes, failures, created, last_validated) VALUES (?,?,?,?,?,?,?) "
@@ -148,6 +173,18 @@ class Store:
 
     def knowledge_all(self) -> list[dict]:
         return self._all("SELECT * FROM knowledge ORDER BY domain, successes DESC")
+
+    # ---------- search cache (provider discovery is stable for days; live data is never cached) ----------
+    def search_get(self, query: str, max_age_s: float = 7 * 86400) -> list[dict] | None:
+        rows = self._all("SELECT results, ts FROM search_cache WHERE query=?", (query.strip().lower(),))
+        if rows and time.time() - rows[0]["ts"] < max_age_s:
+            return json.loads(rows[0]["results"])
+        return None
+
+    def search_put(self, query: str, results: list[dict]) -> None:
+        if results:
+            self._exec("INSERT OR REPLACE INTO search_cache VALUES (?,?,?)",
+                       (query.strip().lower(), json.dumps(results, ensure_ascii=False), time.time()))
 
     # ---------- runs ----------
     def run_save(self, run_id: str, request: str, status: str, duration_s: float, cost_sar: float, summary: Any) -> None:

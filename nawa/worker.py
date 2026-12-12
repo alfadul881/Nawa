@@ -42,6 +42,12 @@ How you work:
 - Record each verified fact with record_finding AS SOON AS you see it (screening time, price, hall/format, seat
   availability, discount terms...). Include the exact evidence text. Never invent or estimate a value as verified.
 - Distinguish: unavailable (you checked and it is not offered) vs blocked (you could not access the information).
+- What you read on the provider's own page is verified, even if the site blocks you later. Never retract or downgrade
+  a finding you recorded from a page; if you see contradicting evidence, record a new finding of kind "correction" with
+  that evidence.
+- Before following booking/checkout links, record everything visible on listing pages (times, halls, formats, prices):
+  booking flows are often protected and may cut the session off.
+- Verify the city/branch location from the page itself before attributing a venue to a city.
 - If several options exist, cover the most relevant ones; partial verified results are valuable - record them early.
 
 Hard limits (security and authorization):
@@ -54,7 +60,8 @@ Hard limits (security and authorization):
 Finish with finish(...) when the task is done, when you have enough verified information, or when you cannot proceed.
 In finish.lessons write short reusable, NON-PERSONAL notes about how a website works (navigation path, how to pick a
 date/cinema, where prices/seat maps/discounts appear, login boundaries, which URL patterns work), each tagged with the
-domain it is about. No prices, no dates, no personal data.
+domain it is about. Lessons are procedural only: never about being blocked/unreachable, availability, or verification
+status (those change). No prices, no dates, no personal data.
 
 Efficiency: every step costs time and money. Do not repeat an action that produced no change; try another route
 (direct URL patterns, the site's search, a different menu). Do not call wait or look repeatedly. If a site is
@@ -117,6 +124,7 @@ class Task:
     search_query: str = ""
     context: str = ""
     category: str = ""
+    siblings: list[str] = field(default_factory=list)  # titles of tasks handled by parallel workers
 
 
 @dataclass
@@ -186,18 +194,24 @@ class Worker:
         store = get_store()
         ok = self.res.status in ("success", "partial", "unavailable")
         visited = set(self.res.domains) - IGNORED_DOMAINS
+        productive = {f.get("source", "") for f in self.res.findings}
         for d in visited:
             st = "blocked" if self.unreachable.get(d, 0) and d not in self.loaded_domains else self.res.status
             store.site_upsert(d, self.task.category, "", st)
-            if any(l for l in self.supplied_lessons if l.startswith(d + "|")):
-                store.mark_lessons(d, ok)
-        fallback = domain_of(self.task.start_url) or self._main_domain()
-        for item in self.res.lessons[:8]:
+            # Lessons are validated only by evidence: findings obtained on that domain. A blocked/unreachable site says
+            # nothing about whether its navigation lessons are right, so it neither validates nor invalidates them.
+            if any(l.startswith(d + "|") for l in self.supplied_lessons) and d in self.loaded_domains:
+                if d in productive:
+                    store.mark_lessons(d, True)
+                elif self.res.status == "failed" and not self.unreachable.get(d):
+                    store.mark_lessons(d, False)
+        loaded = self.loaded_domains - IGNORED_DOMAINS
+        for item in self.res.lessons[:6]:
             d = (item.get("domain") or "").lower().strip()
             d = domain_of(d if d.startswith("http") else "https://" + d) if d else ""
-            if d in IGNORED_DOMAINS or "." not in d:
-                d = fallback
-            store.add_lesson(d, self.task.category, item.get("lesson", ""), ok)
+            match = [x for x in loaded if x == d or x.endswith("." + d) or d.endswith("." + x)]
+            if match:  # only for sites actually loaded (prevents misspelled or never-visited domains)
+                store.add_lesson(match[0], self.task.category, item.get("lesson", ""), ok)
 
     def _main_domain(self) -> str:
         ds = [d for d in self.res.domains if d not in IGNORED_DOMAINS]
@@ -311,7 +325,11 @@ class Worker:
         findings = "\n".join(f"- [{f['kind']}] {f['summary']}" for f in self.res.findings[-25:]) or "(none yet)"
         notes = "\n".join(f"- {n}" for n in self.notes[-10:]) or "(none)"
         log = "\n".join(self.log[-14:]) or "(start)"
-        return (f"TASK: {self.task.goal}\nCONTEXT: {self.task.context}\n{lessons_txt}\n\n"
+        scope = ""
+        if self.task.siblings:
+            scope = ("\nSCOPE: other workers are covering in parallel: " + "; ".join(self.task.siblings) +
+                     ". Do not do their work; stay on your task.")
+        return (f"TASK: {self.task.goal}\nCONTEXT: {self.task.context}{scope}\n{lessons_txt}\n\n"
                 f"PROGRESS LOG (most recent last):\n{log}\n\nNOTES:\n{notes}\n\nFINDINGS SO FAR:\n{findings}\n\n"
                 f"STEP {step} of {settings.worker_max_steps}. {'Wrap up soon: finish with what you have.' if step > settings.worker_max_steps - 4 else ''}\n\n"
                 f"CURRENT PAGE:\n{snap.render()}")
@@ -323,8 +341,12 @@ class Worker:
             cache = self.run.search_cache = {}
         if key in cache:
             return cache[key]
+        stored = get_store().search_get(key)
+        if stored is not None:
+            cache[key] = stored
+            return stored
         self.searches = getattr(self, "searches", 0) + 1
-        if self.searches > 4:
+        if self.searches > 3:
             return [{"title": "Search limit reached for this task", "url": "", "snippet": "Use the sites you already found."}]
         results: list[dict] = []
         if settings.search_mode == "api":
@@ -337,6 +359,7 @@ class Worker:
         if not results:
             results = await self.session.search(q)
         cache[key] = results
+        get_store().search_put(key, results)
         return results
 
     async def _execute(self, name: str, a: dict, snap) -> str:

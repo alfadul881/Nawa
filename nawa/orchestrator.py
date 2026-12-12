@@ -76,7 +76,9 @@ SYNTH_SYSTEM = PERSONA + """
 
 You are the SYNTHESIZER. Browser workers investigated real websites. Write the customer-facing answer as JSON.
 Rules:
-- Use ONLY the workers' recorded findings as verified facts. Never invent prices, times, seats, discounts or availability.
+- Use ONLY the workers' recorded findings as verified facts. A finding recorded from a provider's own page (url on
+  that provider's site, evidence quoted) stays verified even if the worker's summary later doubts it; only a finding of
+  kind "correction" with its own evidence overrides it. Never invent prices, times, seats, discounts or availability.
 - Compare the verified options against the request and recommend the best ones (max 5 cards), best first.
 - price: as seen (with currency), or "unknown". verified=true only if the facts on the card come from findings.
 - If a worker was blocked or failed, say so plainly (that is not the same as "no results"). If the item is unavailable,
@@ -163,8 +165,10 @@ async def handle_message(run: Run, text: str) -> None:
 
         run.emit("ack", text=plan["reply"])
         context = f"Customer request: {text}\nResolved: {plan.get('constraints', '')}\nAssumptions: {'; '.join(plan.get('assumptions', []))}"
+        raw = plan["tasks"][:4]
         tasks = [Task(title=t["title"], goal=t["goal"], start_url=t["start_url"], search_query=t["search_query"],
-                      context=context, category=plan.get("category", "")) for t in plan["tasks"][:4]]
+                      context=context, category=plan.get("category", ""),
+                      siblings=[o["title"] for o in raw if o is not t]) for t in raw]
         sem = asyncio.Semaphore(settings.max_workers)
 
         async def run_one(i: int, t: Task) -> WorkerResult:

@@ -162,3 +162,12 @@ def test_custom_radio_picker(site_url):
     assert "no visible change" not in out
     assert "checked" in next(e for e in snap2.elements if e["label"].startswith("Jeddah"))["states"]
     assert "disabled" not in next(e for e in snap2.elements if e["label"] == "Select")["states"]
+
+
+def test_lessons_filtered_and_deduplicated():
+    store = get_store()
+    store.add_lesson("example-cine.sa", "cinema", "Site is unreachable, do not retry", True)
+    store.add_lesson("example-cine.sa", "cinema", "Open the movie page; ?d=YYYY-MM-DD lists sessions by cinema", True)
+    store.add_lesson("example-cine.sa", "cinema", "Open the movie page, ?d=YYYY-MM-DD lists all sessions by cinema", True)
+    lessons = [k for k in store.knowledge_all() if k["domain"] == "example-cine.sa"]
+    assert len(lessons) == 1 and lessons[0]["successes"] == 2

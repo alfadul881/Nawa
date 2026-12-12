@@ -45,6 +45,21 @@ Runs happen on the founder's PC (the dev sandbox cannot reach consumer sites). R
   Jeddah screenings", which is unreliable because the city picker never switched. 172 s, 1.39 SAR.
 * Adjacent seats and a 3-ticket total: **not verified** in any run.
 
+### Cinema runs 4–5 (native Chrome): 2026-12-12, commit 4835c93. **Partial, regression in run 5**
+* Run 4 (253 s, 0.72 SAR): VOX Red Sea Mall and Jeddah Park evening showtimes verified (by the "other cinemas"
+  worker); 4 bank offers (Al Rajhi×Muvi, Riyad×VOX, BSF×VOX BOGO; SNB correctly rejected as expired).
+* Run 5 (259 s, 0.86 SAR), same request: a worker **retracted** VOX showtimes it had read on VOX's page, influenced by
+  stored "unreachable / not verified" lessons, and synthesis downgraded them. Knowledge reuse gave no speed/cost gain.
+  Lessons grew 9 → 31, mostly near-duplicates, one misspelled domain. Workers drifted onto other workers' sites.
+* Muvi city never switched to Jeddah (Hayat Mall wrongly labelled Jeddah). Empire date/city pickers unstable.
+* Adjacent seats / 3-ticket total: still **not verified**.
+
+Fixes after runs 4–5: findings read on a provider page can't be retracted (only a `correction` finding with evidence
+overrides; synthesis told the same); lessons are procedural only (transient blocked/unreachable/unverified lessons
+rejected and purged), de-duplicated, max 6 supplied, saved only for domains actually loaded, validated only by
+findings on that domain; workers see sibling tasks and are told to stay in scope; verify branch city; record listing
+data before opening booking links; persistent 7-day search cache, max 3 searches per worker.
+
 Fixes after runs 2–3: `tzdata` (Windows crash before any event), crashes always emit failed+done; hidden
 radio/checkbox inputs exposed through their labels with radio/checked state (Muvi city picker root cause: selecting a
 city changed no text, so the worker saw "no visible change" and never pressed Select); click verification now counts
@@ -65,6 +80,8 @@ repeated wait/look; lessons tagged with their domain (no more `chromewebdata`); 
 | 2026-12-12 | Cinema run 1 (Haiku 66 calls 0.18, Sonnet escalation 14 calls 0.50, planner+synthesis 0.14) | 0.82 |
 | 2026-12-12 | Cinema run 2 (Docker), web search was the largest item | 1.63 |
 | 2026-12-12 | Cinema run 3 (native Chrome) | 1.39 |
+| 2026-12-12 | Cinema runs 4–5 (native Chrome) | 1.58 |
+| | **Total estimated to date** | **≈ 5.4** |
 
 Expected order of magnitude (estimate, to be measured): one cinema request with 2–3 workers × ~20 steps on
 Haiku 5.5 plus Sonnet 5.5 planning/synthesis ≈ 0.2–0.6 SAR.
