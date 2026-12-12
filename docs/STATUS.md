@@ -85,6 +85,17 @@ Runs happen on the founder's PC (the dev sandbox cannot reach consumer sites). R
   The Muvi worker hit the step limit and lost its summary. The click-loop refusal fired, and no transient VOX lessons
   remain.
 
+### Cinema run 21: commit 4fa7ace. **Passed: 3 adjacent seats + total verified live, seats released**
+Empire Al Andalus Mall, Thu 17 Dec. 6:00 PM: E8–E10. The seats were covered by a leftover dialog layer
+(`div#radix-…`), so the DOM-click fallback was used. 8:45 PM: D2–D4, with no overlay. In both checks the seats were
+selected and verified on the map. The page showed "Ticket 3 X 35.00 (PRIME)", "Sub Total 105.00", "Incl. Tax & Fees
+27.39" and "Grand Total 105.00". The seats were released in one round, and the total went back to 0.00. The answer
+recommended D2–D4 at 8:45 PM, 105.00 with fees included, and noted that no currency is printed. No Empire bank offer
+was found. The verified BOGO offers (Al Rajhi, BSF, Riyad Bank) apply at VOX, which stayed blocked. Muvi had no
+Jeddah sessions. No purchase was made. 220 s, 0.89 SAR. **Defect:** the answer called the 6:00 PM seats unverified
+because it followed the worker's summary. Fixed: a verified check now records a machine-verified finding, which the
+synthesizer must keep.
+
 ### Cinema run 20: commit 37c4425. **Failed: seat clicks never registered**
 Empire Al Andalus, Thu 17 Dec 6:00 PM. check_seats_total closed the PG15 modal, then three rounds of real clicks on
 E8–E10 selected nothing (total stayed 0.00); the worker's own click_xy attempts and a Sonnet escalation also failed.
@@ -207,7 +218,8 @@ repeated wait/look; lessons tagged with their domain (no more `chromewebdata`); 
 | 2026-12-12 | Cinema run 18 | 1.05 |
 | 2026-12-12 | Cinema run 19 | 0.60 |
 | 2026-12-12 | Cinema run 20 | 0.78 |
-| | **Total estimated to date** | **≈ 15.5** |
+| 2026-12-12 | Cinema run 21 | 0.89 |
+| | **Total estimated to date** | **≈ 16.4** |
 
 Expected order of magnitude (estimate, to be measured): one cinema request with 2–3 workers × ~20 steps on
 Haiku 5.5 plus Sonnet 5.5 planning/synthesis ≈ 0.2–0.6 SAR.
