@@ -16,6 +16,7 @@ from .events import Run
 from .llm import BudgetExceeded, LLMUnavailable, complete
 from .store import get_store
 from .entities import dictionary_text, resolve_entities
+from .browser import domain_of
 from .worker import Task, Worker, WorkerResult
 
 PERSONA = """You are Nawa (نوى), a warm, sharp, practical personal assistant for a customer in Saudi Arabia.
@@ -40,7 +41,10 @@ mode:
   key resolved details/assumptions (e.g. the exact date), in the customer's language.
 
 If the customer names a preferred provider, its task comes first and gets the most specific goal.
-For research, create 1-4 independent browser tasks that can run in parallel, typically one per provider/website
+For research, create 1-5 independent browser tasks that can run in parallel, typically one per provider/website.
+Cinema requests: one task per major chain operating in the city (for Jeddah: Scene, VOX, Muvi, Empire; add others you
+know operate there), even when the customer prefers one (the preferred chain goes first), plus one task for bank
+discounts when discounts are asked for. Never drop a chain that produced verified results before (KNOWN SITES).
 (e.g. one per cinema chain, one per booking platform), plus optionally one task for discounts/offers if relevant.
 Each task goal must be self-contained and specific: what to find, the resolved date (YYYY-MM-DD and weekday), time
 window, city, quantity, and what to verify (prices, adjacent seat availability, fees, discounts...). Tell the task
@@ -101,6 +105,9 @@ Rules:
   "VOX ما رد عليّ، كمّلت من الباقين" / "VOX didn't respond, so I went with the others". Never mention error codes,
   HTTP, timeouts, workers, tools, steps or internal attempts; that is not the same as "no results". If the item is unavailable,
   show that the search actually happened (which sites were checked) and offer verified alternatives.
+- Buy-one-get-one (BOGO) for N tickets: N//2 free and N - N//2 paid (5 tickets: pay 3, 2 free), subject to the
+  offer's per-booking/monthly caps; if the caps are not stated, say the free count is unconfirmed. State it in one
+  clear sentence with the resulting payable amount when the ticket price is verified.
 - unknowns: at most 3 short customer-meaningful items, no technical wording; material things you could not verify (e.g. adjacent seats require login, bank discount terms).
 - message: short, natural, in the customer's language; lead with the answer; mention key assumptions once.
   Markdown allowed. Do not repeat every card detail in the message.
@@ -227,11 +234,11 @@ async def handle_message(run: Run, text: str) -> None:
 
         run.emit("ack", text=plan["reply"])
         context = f"Customer request: {text}\nResolved: {plan.get('constraints', '')}\nAssumptions: {'; '.join(plan.get('assumptions', []))}"
-        raw = plan["tasks"][:4]
+        raw = plan["tasks"][:5]
         tasks = [Task(title=t["title"], goal=t["goal"], start_url=t["start_url"], search_query=t["search_query"],
                       context=context, category=plan.get("category", ""),
                       siblings=[o["title"] for o in raw if o is not t]) for t in raw]
-        sem = asyncio.Semaphore(max(settings.max_workers, min(len(tasks), 4)))  # every provider starts at once
+        sem = asyncio.Semaphore(max(settings.max_workers, min(len(tasks), 5)))  # every provider starts at once
 
         workers = [Worker(run, t, f"w{i}") for i, t in enumerate(tasks)]
 
@@ -250,8 +257,10 @@ async def handle_message(run: Run, text: str) -> None:
                                            findings=[{**f, "details": f"{f.get('details', '')}; cached {mins} min ago"} for f in hit[0]]))
         jobs = [asyncio.create_task(run_one(w)) for w in workers]
         run.jobs = jobs  # cancelled with the run
-        done, pending = await asyncio.wait(jobs, timeout=settings.answer_after_s)
-        if pending and not done and not cached and not any(w.res.findings for w in workers):
+        # The early-answer clock starts when the customer sent the message, not when the browsers started.
+        done, pending = await asyncio.wait(jobs, timeout=max(5.0, settings.answer_after_s - (time.time() - t0)))
+        if pending and not done and not cached and not any(w.res.findings for w in workers) \
+                and not getattr(run, "dead_domains", None):
             # Nothing known yet at the deadline: answer as soon as the first source finishes.
             done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
         if pending:
@@ -259,7 +268,10 @@ async def handle_message(run: Run, text: str) -> None:
             partial = cached + [w.res for w in workers if w.res.findings or w.res.status != "failed"]
             still = [w.task.title for w, j in zip(workers, jobs) if j in pending]
             run.emit("status", text="Sharing what I have so far…")
-            early = await _synthesize(run, text, plan, partial, partial_note=(
+            for w, j in zip(workers, jobs):
+                if j in pending and domain_of(w.task.start_url or "") in getattr(run, "dead_domains", set()):
+                    partial.append(WorkerResult(w.id, w.task.title, "blocked", summary="official site refused or did not respond"))
+            early = await _synthesize(run, text, plan, partial, model=settings.model_worker, partial_note=(
                 "EARLY ANSWER: these sources are still being checked: " + ", ".join(still) + ". Give the best verified "
                 "options so far (or say plainly what is known so far) and one short line that you're still checking "
                 "those. Treat sources still running as not finished, not as failed. Results marked 'cached N min ago' "
@@ -305,7 +317,8 @@ async def handle_message(run: Run, text: str) -> None:
         run.emit("done", status=status)
 
 
-async def _synthesize(run: Run, text: str, plan: dict, results: list[WorkerResult], partial_note: str = "") -> dict:
+async def _synthesize(run: Run, text: str, plan: dict, results: list[WorkerResult], partial_note: str = "",
+                      model: str | None = None) -> dict:
     payload = []
     for r in results:
         payload.append({"task": r.title, "status": r.status, "summary": r.summary, "error": r.error,
@@ -313,7 +326,8 @@ async def _synthesize(run: Run, text: str, plan: dict, results: list[WorkerResul
     user = (f"CUSTOMER REQUEST: {text}\nRESOLVED: {plan.get('constraints', '')}\nASSUMPTIONS: {plan.get('assumptions', [])}\n"
             f"LANGUAGE: {plan.get('language', '')}\n{_dialect_block()}\n{partial_note}\n\nWORKER RESULTS:\n{json.dumps(payload, ensure_ascii=False)[:60000]}")
     try:
-        res = await complete(run_id=run.id, purpose="synthesis", model=settings.model_synth, system=SYNTH_SYSTEM,
+        res = await complete(run_id=run.id, purpose="synthesis" if not partial_note else "early_answer",
+                             model=model or settings.model_synth, system=SYNTH_SYSTEM,
                              messages=[{"role": "user", "content": user}], output_schema=SYNTH_SCHEMA,
                              effort="medium", max_tokens=6000)
         return res.json()

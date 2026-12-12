@@ -36,6 +36,8 @@ How you work:
   "show times" pages, seat maps. Close cookie banners and pop-ups that block the page. Prefer the English UI if offered.
 - Take the shortest path to the facts: a movie/venue page often lists all showtimes by location and date; site search
   and filters beat browsing menus; a URL pattern you have seen can be edited directly.
+- Provider offers: when the session or seat page shows the provider's own offers/promotions (e.g. an "Offers" button),
+  open it and record eligible offers with their conditions (kind=discount).
 - Location pickers: when a modal asks you to choose a city/cinema/branch (cards or a list), pick the requested city
   there: that is how such sites set location; controls behind an open modal do not respond. Accept a rules/terms
   notice (e.g. "I Agree") only when it blocks the page and is not a purchase. After choosing, re-open the page you
@@ -320,7 +322,8 @@ class Worker:
                 # Arrive like a person: the home page first, then the deep link.
                 home = await s.goto(f"{u.scheme}://{u.netloc}/")
                 warm[u.netloc] = time.time()
-                r = home if home.startswith(("SITE UNREACHABLE", "DOMAIN DOES NOT EXIST")) else await s.goto(self.task.start_url)
+                refused = home.startswith(("SITE UNREACHABLE", "DOMAIN DOES NOT EXIST")) or re.search(r"\(HTTP (403|429)\)", home)
+                r = home if refused else await s.goto(self.task.start_url)
             else:
                 r = await s.goto(self.task.start_url)
             self.log.append(f"goto {self.task.start_url} -> {r}")
