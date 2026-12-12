@@ -394,6 +394,7 @@ class Worker:
         limit, step, findings_at = settings.worker_max_steps, 0, {}
         while step < limit:
             step += 1
+            s = self.session  # recovery may have moved the task to another route
             findings_at[step] = len(self.res.findings)
             # Productive workers get extra steps (bounded); unproductive ones stop on time.
             if step == limit and limit < settings.worker_max_steps + 15 and \
@@ -768,6 +769,13 @@ class Worker:
                 out = await s.goto(a["url"])
                 if re.search(r"\(HTTP (403|429)\)", out) and not self.tx:
                     out = f"SITE UNREACHABLE: {out} (access refused by the site; not bypassed). Do not retry this domain."
+                cause = s.last_nav.get("cause", "")
+                if out.startswith("SITE UNREACHABLE") and not self.tx and cause in RECOVERABLE \
+                        and getattr(self, "recoveries", 0) < 2:
+                    self.recoveries = getattr(self, "recoveries", 0) + 1
+                    rec = await self._recover(a["url"], cause)
+                    if rec:
+                        return rec + " (via another route after a technical failure)"
                 if out.startswith(("SITE UNREACHABLE", "DOMAIN DOES NOT EXIST")):
                     self.run.dead_domains = getattr(self.run, "dead_domains", set()) | {d}
             elif name == "search_web":
@@ -808,6 +816,11 @@ class Worker:
             elif name == "find_text":
                 out = snap.find(a["query"])
             elif name == "fetch_page":
+                self.fetched_urls = getattr(self, "fetched_urls", set())
+                if a["url"] in self.fetched_urls:
+                    return ("NOT FETCHED AGAIN: you already have this page's content above; it will not change. Try a "
+                            "different URL (e.g. a link or data endpoint listed in it) or finish with what you have.")
+                self.fetched_urls.add(a["url"])
                 self.fetches = getattr(self, "fetches", 0) + 1
                 if self.fetches > 6:
                     return "NOT FETCHED: fetch limit for this task reached; record what you have and finish."

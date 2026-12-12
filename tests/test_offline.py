@@ -481,6 +481,7 @@ def test_failure_causes_are_told_apart():
     assert failure_cause("net::ERR_NAME_NOT_RESOLVED") == "dns"
     assert failure_cause("Timeout 12000ms exceeded") == "timeout"
     assert failure_cause("net::ERR_CONNECTION_RESET") == "network"
+    assert failure_cause("Page.goto: NS_ERROR_NET_RESET") == "network"
     assert failure_cause("", 403) == "denied" and failure_cause("", 200, ["access_block"]) == "denied"
     assert failure_cause("", 200, ["challenge"]) == "human_check"
     assert failure_cause("", 502) == "server" and failure_cause("", 200) == ""

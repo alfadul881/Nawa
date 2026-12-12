@@ -112,7 +112,8 @@ def failure_cause(msg: str = "", status=None, flags=()) -> str:
         return "protocol"
     if "TIMEOUT" in m:
         return "timeout"
-    if any(k in m for k in ("ERR_CONNECTION", "ERR_EMPTY_RESPONSE", "ERR_NETWORK", "ERR_ADDRESS", "NS_ERROR_CONNECTION")):
+    if any(k in m for k in ("ERR_CONNECTION", "ERR_EMPTY_RESPONSE", "ERR_NETWORK", "ERR_ADDRESS", "NS_ERROR_CONNECTION",
+                            "NS_ERROR_NET_RESET", "NS_ERROR_NET", "NS_ERROR_PROXY", "KCFERRORDOMAIN", "WEBKIT")):
         return "network"
     if isinstance(status, int) and status >= 500:
         return "server"
