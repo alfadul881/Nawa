@@ -49,6 +49,15 @@
   seats = seats.filter((c) => { const k = Math.round(c.r.left) + ',' + Math.round(c.r.top); if (seen.has(k)) return false; seen.add(k); return true; });
   if (seats.length < 8) return { found: false, reason: 'no seat grid detected on this page (try look)' };
   const seatSet = new Set(seats.map((c) => c.el));
+  // Seats without visible text: take the label from data-seat / aria-label / title (e.g. "F7", "Row F Seat 7").
+  for (const c of seats) {
+    if (c.t) continue;
+    const ds = c.el.dataset || {};
+    const raw = clean(ds.seat || ds.seatId || ds.seatName || ds.label || c.el.getAttribute('aria-label') || c.el.getAttribute('title') || '');
+    const m = raw.match(/\b([A-Z\u0621-\u064A]{1,2})\s?-?(\d{1,3})\b/i) || raw.match(/row\s*([A-Z\u0621-\u064A]{1,2})\D+?(\d{1,3})/i);
+    if (m) { c.attrRow = m[1].toUpperCase(); c.t = m[2]; }
+    else { const n = raw.match(/^\d{1,3}$/); if (n) c.t = n[0]; }
+  }
 
   // 2) legend: keyword text + nearest small swatch
   const legend = [];
@@ -108,6 +117,10 @@
     R.seats.sort((a, b) => a.r.left - b.r.left);
     const lab = letters.find((e) => { const r = e.getBoundingClientRect(); return Math.abs(r.top + r.height / 2 - R.cy) < 10; });
     R.label = lab ? clean(lab.textContent) : '';
+    if (!R.label) {
+      const cnt = {}; for (const c of R.seats) if (c.attrRow) cnt[c.attrRow] = (cnt[c.attrRow] || 0) + 1;
+      R.label = Object.entries(cnt).sort((x, y) => y[1] - x[1]).map((e) => e[0])[0] || '';
+    }
     const above = headings.map((e) => ({ e, r: e.getBoundingClientRect() }))
       .filter((h) => h.r.bottom <= R.cy && h.r.left < xmax && h.r.right > xmin && R.cy - h.r.bottom < 400)
       .sort((a, b) => b.r.bottom - a.r.bottom)[0];
@@ -138,6 +151,8 @@
     signatures: Object.entries(sigs).map(([k, n]) => `${sigMeaning[k]}: ${n} seats [${k}]`),
     rows: summary,
     selected: rows.flatMap((R) => R.seats.filter((c) => c.state === 'selected').map((c) => `${R.label || '?'}${c.t || '?'}`)),
+    index: args.index ? Object.fromEntries(rows.flatMap((R) => R.seats.map((c) => [`${R.label || '?'}${c.t || '?'}`,
+      [Math.round(c.r.left + c.r.width / 2), Math.round(c.r.top + c.r.height / 2), c.state]]))) : undefined,
     blocks: blocks.slice(0, 30),
     note: 'Row listing left-to-right as displayed. x = unavailable, * = selected, ? = state unknown (check with look).',
   };

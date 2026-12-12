@@ -2,7 +2,7 @@
 <div id="cookie" style="position:fixed;bottom:0;background:#eee;padding:10px">We use cookies <button onclick="this.parentElement.remove()">Accept</button></div>
 <h1>TestCine Jeddah</h1>
 <label>Login password <input type="password" name="password" value="s3cret-should-not-leak"></label>
-<div id="days"></div><div id="times"></div><div id="seats"></div><div id="sum"></div><div id="legend"><span><i style="display:inline-block;width:14px;height:14px;background:#3a3"></i>Available</span> <span><i style="display:inline-block;width:14px;height:14px;background:#999"></i>Sold</span></div>
+<div id="days"></div><div id="times"></div><div id="seats"></div><div id="sum"></div><div id="legend"><span><i style="display:inline-block;width:14px;height:14px;background:#3a3"></i>Available</span> <span><i style="display:inline-block;width:14px;height:14px;background:#999"></i>Sold</span> <span><i style="display:inline-block;width:14px;height:14px;background:#d22"></i>Selected</span></div>
 <script>
 const days=['Wed 16','Thu 17','Fri 18'];
 const dd=document.getElementById('days');
@@ -10,6 +10,12 @@ days.forEach(d=>{const s=document.createElement('span');s.textContent=d;s.style.
 function showTimes(d){const t=document.getElementById('times');t.innerHTML='<p>Loading…</p>';
  setTimeout(()=>{t.innerHTML='<h2>Showtimes '+d+'</h2>';[['17:00',55],['19:30',65],['21:45',65]].forEach(([h,p])=>{const b=document.createElement('div');b.textContent='Doomsday '+h+' SAR '+p;b.style.cursor='pointer';b.onclick=()=>seats(h,p);t.appendChild(b);});},300);}
 function seats(h,p){const s=document.getElementById('seats');s.innerHTML='<h3>Seats for '+h+'</h3>';
- for(let i=1;i<=8;i++){const e=document.createElement('div');const taken=[2,3,6].includes(i);e.className='seat '+(taken?'sold':'available');e.dataset.seat='F'+i;e.style.cssText='display:inline-block;width:20px;height:20px;margin:2px;background:'+(taken?'#999':'#3a3');e.style.cursor='pointer';s.appendChild(e);}
+ for(let i=1;i<=8;i++){const e=document.createElement('div');const taken=[2,3,6].includes(i);e.className='seat '+(taken?'sold':'available');e.dataset.seat='F'+i;e.style.cssText='display:inline-block;width:20px;height:20px;margin:2px;background:'+(taken?'#999':'#3a3');e.style.cursor='pointer';
+ if(!taken){e.onclick=()=>{const on=e.dataset.sel==='1';e.dataset.sel=on?'0':'1';e.style.background=on?'#3a3':'#d22';
+   const n=document.querySelectorAll('[data-sel="1"]').length;document.getElementById('tot').textContent='Grand Total SAR '+(n*p+(n?5:0));};}
+ s.appendChild(e);}
+ const tot=document.createElement('div');tot.id='tot';tot.textContent='Grand Total SAR 0';s.appendChild(tot);
+ const m=document.createElement('div');m.setAttribute('role','dialog');m.style.cssText='position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center';
+ m.innerHTML='<div style="background:#fff;padding:20px">Rated PG15 <button onclick="this.closest(\'[role=dialog]\').remove()">Close</button></div>';document.body.appendChild(m);
  document.getElementById('sum').textContent='Ticket SAR '+p+' + booking fee SAR 5. Bank offer: 20% off with AlRajhi cards on Thursdays.';}
 </script></body></html>

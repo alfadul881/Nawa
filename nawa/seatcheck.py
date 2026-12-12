@@ -1,0 +1,90 @@
+"""Deterministic seat selection check: select exact seats, verify, read the price summary, release, verify.
+Used only to read totals; it never proceeds to checkout or payment."""
+from __future__ import annotations
+
+import asyncio
+import re
+from pathlib import Path
+
+SEATMAP_JS = (Path(__file__).parent / "seatmap.js").read_text(encoding="utf-8")
+
+DISMISS_JS = r"""() => {
+  // Close blocking overlays (rating notices, promos) that cover the page centre. Prefer close/decline over accept.
+  const el = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+  const dlg = el && el.closest('[role=dialog],[aria-modal=true],.modal,[class*=modal],[class*=Modal],[class*=dialog],[class*=popup]');
+  if (!dlg) return '';
+  const btns = Array.from(dlg.querySelectorAll('button,[role=button],a')).filter(b => b.offsetParent !== null);
+  const pick = (re) => btns.find(b => re.test((b.innerText || b.getAttribute('aria-label') || '').trim()));
+  const b = pick(/^(close|×|x|no thanks|decline|reject|cancel|إغلاق|اغلاق|لا شكرا)$/i) || pick(/close|إغلاق/i)
+         || pick(/^(ok|okay|i agree|agree|continue|got it|understood|موافق|متابعة|حسنا)$/i);
+  if (b) { b.click(); return (b.innerText || b.getAttribute('aria-label') || 'button').trim().slice(0, 30); }
+  return '';
+}"""
+
+PRICE_RE = re.compile(r"(total|sub ?total|grand|fee|fees|tax|vat|service|booking|ticket|price|sar|ر\.س|ريال|الإجمالي|المجموع|رسوم|ضريبة|السعر)", re.I)
+
+
+async def _map(page, need: int = 1) -> dict:
+    for _ in range(4):
+        d = await page.evaluate(SEATMAP_JS, {"need": need, "index": True})
+        if d.get("found"):
+            return d
+        await asyncio.sleep(1.2)
+    return d
+
+
+async def _price_lines(page) -> list[str]:
+    text = await page.evaluate("() => document.body.innerText")
+    lines = [l.strip() for l in text.splitlines() if l.strip()]
+    out = []
+    for i, l in enumerate(lines):
+        if PRICE_RE.search(l) and len(l) < 80:
+            nxt = lines[i + 1] if i + 1 < len(lines) and len(lines[i + 1]) < 30 else ""
+            out.append(f"{l} {nxt}".strip())
+    return out[:25]
+
+
+async def check_seats_total(page, seats: list[str], settle) -> dict:
+    """seats like ['E8','E9','E10']. Returns selection verification, price lines and release verification."""
+    report: dict = {"requested": seats}
+    for _ in range(2):
+        closed = await page.evaluate(DISMISS_JS)
+        if closed:
+            report.setdefault("dismissed_overlays", []).append(closed)
+            await asyncio.sleep(0.8)
+    d = await _map(page, len(seats))
+    if not d.get("found"):
+        return {**report, "ok": False, "error": "seat map not found on this page"}
+    idx = d.get("index") or {}
+    missing = [x for x in seats if x not in idx]
+    if missing:
+        return {**report, "ok": False, "error": f"seats not on map: {missing}", "available_rows": d.get("rows", [])[:12]}
+    bad = [x for x in seats if idx[x][2] not in ("available",)]
+    if bad:
+        return {**report, "ok": False, "error": f"not available: {bad}", "rows": d.get("rows", [])[:12]}
+    before_price = await _price_lines(page)
+    for x in seats:
+        cx, cy = idx[x][0], idx[x][1]
+        await page.mouse.click(cx, cy)
+        await asyncio.sleep(0.7)
+        closed = await page.evaluate(DISMISS_JS)  # some sites pop a ticket-type dialog per seat
+        if closed:
+            report.setdefault("dismissed_overlays", []).append(closed)
+    await settle(3)
+    d2 = await _map(page, 1)
+    report["selected_after_click"] = d2.get("selected", [])
+    report["selection_verified"] = sorted(report["selected_after_click"]) == sorted(seats)
+    report["price_summary_before"] = before_price
+    report["price_summary"] = await _price_lines(page)
+    # Release: click the same seats again, then verify nothing is selected.
+    idx2 = d2.get("index") or idx
+    for x in report["selected_after_click"]:
+        if x in idx2:
+            await page.mouse.click(idx2[x][0], idx2[x][1])
+            await asyncio.sleep(0.6)
+    await settle(2)
+    d3 = await _map(page, 1)
+    report["selected_after_release"] = d3.get("selected", [])
+    report["released"] = not report["selected_after_release"]
+    report["ok"] = report["selection_verified"]
+    return report

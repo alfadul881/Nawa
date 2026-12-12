@@ -39,11 +39,10 @@ How you work:
 - Seat maps: call read_seat_map(need=<number of seats>). Its result is AUTHORITATIVE: it maps seat colours to the
   page legend deterministically. Do not second-guess it from screenshots. Record the recommended block (row, seat
   numbers, zone/price tier) as a seats finding, then click those seat ids to read the total.
-- Total price: you may select the chosen adjacent seats ONLY to read the price summary. Procedure:
-  1) click the recommended seat ids; 2) call read_seat_map again and use its "selected" list as the truth about which
-  seats are selected (fix it if wrong); 3) record subtotal, fees/VAT lines and grand total exactly, saying whether
-  fees are included in the grand total, and the currency (or that none is printed); 4) release: click the selected
-  seats again and confirm with read_seat_map that "selected" is empty. Never press proceed/pay/checkout.
+- Total price: call check_seats_total(seats=[...]) with the recommended seats (row+number, e.g. "E8"). It selects them,
+  verifies the selection, reads the price summary and releases them. Record subtotal, fee/VAT lines and grand total
+  exactly as in price_summary, whether fees are included, and the currency (or that none is printed). Only report a
+  total if selection_verified is true. Never press proceed/pay/checkout.
 - Use look when the snapshot is not enough (seat maps, canvas, icons-only controls). Its image shows red id labels.
 - Record each verified fact with record_finding AS SOON AS you see it (screening time, price, hall/format, seat
   availability, discount terms...). Include the exact evidence text. Never invent or estimate a value as verified.
@@ -102,6 +101,9 @@ TOOLS = [
     _tool("find_text", "Search the full page (all elements and text) for a word; returns matching ids and text snippets.", {"query": {"type": "string"}}),
     _tool("read_seat_map", "Read the seat map on the current page: rows, seat numbers, availability mapped from the legend, "
           "and blocks of `need` adjacent available seats (with element ids to click).", {"need": {"type": "integer"}}),
+    _tool("check_seats_total", "Select exactly these seats (e.g. ['E8','E9','E10']) only to read the price summary, verify the "
+          "selection, then release them and verify release. Handles blocking pop-ups. Never proceeds to payment.",
+          {"seats": {"type": "array", "items": {"type": "string"}}}),
     _tool("get_images", "List the main images on the page (photos of properties, venues, posters) with their URLs.", {}),
     _tool("look", "Get a screenshot of the viewport with element ids overlaid, for visual understanding.", {}),
     _tool("note", "Save a short working note for yourself (plans, what you tried).", {"text": {"type": "string"}}),
@@ -301,7 +303,7 @@ class Worker:
                 else:
                     out = "skipped: the page changed after your previous action; re-read the new page first"
                 short = json.dumps(call.input, ensure_ascii=False)[:160]
-                if call.name in ("read_seat_map", "find_text", "search_web", "get_images") and len(str(out)) > 600:
+                if call.name in ("read_seat_map", "find_text", "search_web", "get_images", "check_seats_total") and len(str(out)) > 600:
                     # Data tools: the full result goes to the next prompt (the log keeps a short version).
                     self.data_outputs.append(f"{call.name} {short}:\n{str(out)[:5000]}")
                 self.log.append(f"[{step}] {call.name} {short} -> {str(out)[:600]}")
@@ -489,6 +491,12 @@ class Worker:
                     else:
                         data["instruction"] = f"No block of {need} adjacent available seats on this map."
                 out = json.dumps(data, ensure_ascii=False)[:5000]
+                self.emit("tool_output", tool=name, output=out)
+            elif name == "check_seats_total":
+                self.emit("action", text=f"Checking the price for seats {', '.join(a['seats'])}")
+                from .seatcheck import check_seats_total
+                rep = await check_seats_total(await s.ensure_page(), [str(x).upper().replace(" ", "") for x in a["seats"]], s.settle)
+                out = json.dumps(rep, ensure_ascii=False)[:5000]
                 self.emit("tool_output", tool=name, output=out)
             elif name == "get_images":
                 imgs = await s.ensure_page()

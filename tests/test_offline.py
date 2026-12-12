@@ -201,3 +201,24 @@ def test_resolve_relative_deterministic():
     assert any("2026-12-17" in x for x in r)
     r = resolve_relative("ابي تذاكر الخميس الجاي", sat)
     assert any("2026-12-17" in x for x in r)
+
+
+def test_check_seats_total(site_url):
+    from nawa.seatcheck import check_seats_total
+
+    async def go():
+        s = await hub.session()
+        await s.goto(site_url)
+        p = await s.ensure_page()
+        await p.evaluate("seats('19:30', 65)")
+        await asyncio.sleep(0.3)
+        rep = await check_seats_total(p, ["F7", "F8"], s.settle)
+        await s.close()
+        await hub.close()
+        return rep
+
+    rep = asyncio.run(go())
+    assert rep["dismissed_overlays"], rep
+    assert rep["selection_verified"], rep
+    assert any("135" in l for l in rep["price_summary"]), rep
+    assert rep["released"], rep
