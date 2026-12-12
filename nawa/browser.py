@@ -98,6 +98,64 @@ PAY_RE = re.compile(r"^\s*(pay|pay now|pay sar.*|pay \d.*|confirm (and|&) pay|co
                     r"place (order|booking)|buy now|purchase|submit payment|ادفع.*|إتمام الدفع|اتمام الدفع|تأكيد الدفع|إدفع.*)\s*$", re.I)
 
 
+def failure_cause(msg: str = "", status=None, flags=()) -> str:
+    """Why a page failed, so recovery picks a fitting alternative instead of repeating the same action.
+    denied / human_check are real access controls: respected, never worked around."""
+    m = (msg or "").upper()
+    if "access_block" in flags or status in (401, 403, 429, 451):
+        return "denied"
+    if "challenge" in flags:
+        return "human_check"
+    if "ERR_NAME_NOT_RESOLVED" in m:
+        return "dns"
+    if any(k in m for k in ("ERR_HTTP2", "ERR_QUIC", "ERR_SSL", "ERR_CERT", "PROTOCOL", "NS_ERROR_NET_INTERRUPT")):
+        return "protocol"
+    if "TIMEOUT" in m:
+        return "timeout"
+    if any(k in m for k in ("ERR_CONNECTION", "ERR_EMPTY_RESPONSE", "ERR_NETWORK", "ERR_ADDRESS", "NS_ERROR_CONNECTION")):
+        return "network"
+    if isinstance(status, int) and status >= 500:
+        return "server"
+    return "unknown" if msg else ""
+
+
+# Alternative routes for a site that fails for technical reasons (protocol/network/timeout/server). Each is an ordinary,
+# undisguised browser: another supported engine, or the site's own mobile web. Never used against "denied"/"human_check".
+ALT_ROUTES = ("firefox", "mobile")
+
+
+async def fetch_readable(url: str, timeout: float = 12.0) -> dict:
+    """Direct public page retrieval over plain HTTP/1.1 (no browser): status, readable text, embedded JSON data
+    (JSON-LD, __NEXT_DATA__ etc.) and links. Identifies itself honestly."""
+    import html as _html
+    import json as _json
+    import urllib.request
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (compatible; Nawa/1.0 personal assistant)",
+                                               "Accept-Language": "ar-SA,ar;q=0.9,en;q=0.8"})
+
+    def go():
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.status, r.read(3_000_000).decode("utf-8", "replace")
+        except urllib.error.HTTPError as e:
+            return e.code, ""
+        except Exception as e:  # network/protocol failure
+            return None, f"ERROR {type(e).__name__}: {e}"
+    status, body = await asyncio.to_thread(go)
+    if status != 200 or not body:
+        return {"status": status, "text": "", "data": [], "links": [], "error": body[:200] if status is None else ""}
+    data = re.findall(r"<script[^>]+(?:application/ld\+json|__NEXT_DATA__|__NUXT__)[^>]*>(.*?)</script>", body, re.S | re.I)
+    data = [d.strip()[:6000] for d in data if d.strip()][:4]
+    links = [(_html.unescape(t).strip()[:60], h) for h, t in
+             re.findall(r'<a[^>]+href="([^"#]+)"[^>]*>(.*?)</a>', body, re.S | re.I)][:200]
+    links = [(re.sub(r"<[^>]+>", " ", t).strip(), h) for t, h in links if h.startswith(("http", "/"))]
+    text = re.sub(r"<(script|style|noscript)[^>]*>.*?</\1>", " ", body, flags=re.S | re.I)
+    text = _html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", text))).strip()
+    if re.search(r"attention required|you have been blocked|just a moment|access denied", text[:2000], re.I):
+        return {"status": 403, "text": "", "data": [], "links": [], "error": "access refused"}
+    return {"status": status, "text": text[:12000], "data": data, "links": [l for l in links if l[0]][:80], "error": ""}
+
+
 class BrowserHub:
     """Owns the Playwright browser; hands out isolated sessions."""
 
@@ -149,6 +207,27 @@ class BrowserHub:
         ctx = await self.profile()
         return BrowserSession(ctx, await ctx.new_page(), shared=True)
 
+    async def alt_session(self, route: str) -> "BrowserSession | None":
+        """An isolated session on an alternative route (see ALT_ROUTES), or None if that route is not installed."""
+        self._pw = self._pw or await async_playwright().start()
+        common = dict(locale="ar-SA", timezone_id=settings.timezone, accept_downloads=True,
+                      extra_http_headers={"Accept-Language": "ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7"})
+        try:
+            if route == "firefox":
+                fx = getattr(self, "_firefox", None)
+                if fx is None or not fx.is_connected():
+                    fx = self._firefox = await self._pw.firefox.launch(headless=settings.headless)
+                ctx = await fx.new_context(viewport={"width": 1366, "height": 900}, **common)
+            elif route == "mobile":
+                dev = dict(self._pw.devices["Pixel 7"])
+                dev.pop("default_browser_type", None)
+                ctx = await (await self.browser()).new_context(**dev, **common)
+            else:
+                return None
+        except Exception:
+            return None  # engine not installed / failed to start: try the next route
+        return BrowserSession(ctx, await ctx.new_page(), shared=False)
+
     async def checkout_session(self) -> "BrowserSession":
         """Authorized purchases run in the same persistent profile: sites the customer logged into during an earlier
         takeover stay logged in, and its window is the one the customer types into during takeover."""
@@ -162,6 +241,13 @@ class BrowserHub:
             except Exception:
                 pass
             self.checkout_ctx = None
+        fx = getattr(self, "_firefox", None)
+        if fx:
+            try:
+                await fx.close()
+            except Exception:
+                pass
+            self._firefox = None
         if self._browser:
             await self._browser.close()
         if self._pw:
@@ -376,9 +462,10 @@ class BrowserSession:
                 await asyncio.sleep(1)
         if err is not None:
             msg = str(err).split("\n")[0][:200]
-            self.last_nav = {"url": url, "status": None, "error": msg}
-            kind = "DOMAIN DOES NOT EXIST" if "ERR_NAME_NOT_RESOLVED" in msg else "SITE UNREACHABLE"
-            return f"{kind}: {msg}"
+            cause = failure_cause(msg)
+            self.last_nav = {"url": url, "status": None, "error": msg, "cause": cause}
+            kind = "DOMAIN DOES NOT EXIST" if cause == "dns" else "SITE UNREACHABLE"
+            return f"{kind} (cause={cause}): {msg}"
         await self.settle()
         status = resp.status if resp else "?"
         try:
@@ -386,7 +473,8 @@ class BrowserSession:
         except Exception:
             h = {}
         self.last_nav = {"url": p.url, "status": status, "server": h.get("server", ""), "cf_ray": h.get("cf-ray", ""),
-                         "cf_mitigated": h.get("cf-mitigated", ""), "title": (await p.title())[:80]}
+                         "cf_mitigated": h.get("cf-mitigated", ""), "title": (await p.title())[:80],
+                         "cause": failure_cause("", status)}
         return f"Opened {p.url} (HTTP {status})"
 
     async def click(self, eid: int) -> str:

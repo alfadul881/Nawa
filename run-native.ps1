@@ -5,7 +5,7 @@ Set-Location $PSScriptRoot
 if (-not (Test-Path .env)) { Copy-Item .env.example .env; notepad .env; exit 1 }
 if (-not (Test-Path .venv)) { py -3 -m venv .venv }
 .\.venv\Scripts\pip install -q -r requirements.txt
-.\.venv\Scripts\python -m playwright install chromium
+.\.venv\Scripts\python -m playwright install chromium firefox
 $env:NAWA_HEADLESS = "false"
 Start-Process http://localhost:8000
 .\.venv\Scripts\python -m uvicorn nawa.server:app --port 8000

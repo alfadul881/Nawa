@@ -411,7 +411,7 @@ async def handle_authorized(run: Run, option: dict, request_text: str) -> None:
         if not total:
             m = re.search(r"\d[\d,]*(?:\.\d+)?", str(option.get("price", "")))
             total = float(m.group(0).replace(",", "")) if m else None
-        if not settings.takeover_visible:
+        if not settings.can_takeover:
             msg = ("I can't complete a purchase from this Nawa instance: paying needs a browser window you can type into "
                    "(start Nawa with run-native.ps1). Nothing was booked.")
             run.emit("final", message=msg, recommendations=[], unknowns=[], purchase_offer={"available": False, "prompt": ""})

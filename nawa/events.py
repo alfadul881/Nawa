@@ -25,6 +25,7 @@ class Run:
         self._resume: asyncio.Future | None = None
         # "Take control": the worker whose browser tab the customer wants to drive (handed over at its next step).
         self.control_request: str | None = None
+        self.takeover_session = None  # the BrowserSession handed to the customer (secure in-app browser)
 
     async def wait_for_customer(self, info: dict, timeout_s: float) -> dict:
         """Pause until the customer says they finished (or cancelled) the sensitive step in the visible browser."""
@@ -38,6 +39,7 @@ class Run:
             return {"done": False, "note": "no answer from the customer in time"}
         finally:
             self.takeover = None
+            self.takeover_session = None
             self._resume = None
             self.emit("takeover_end")
 

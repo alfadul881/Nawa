@@ -80,6 +80,14 @@ class Settings:
     takeover_visible: bool = field(default_factory=lambda: _bool("NAWA_TAKEOVER_VISIBLE",
                                                                   not _bool("NAWA_HEADLESS", True) and not os.path.exists("/.dockerenv")))
 
+    # Secure takeover inside the Nawa web app (live browser view + the customer's own clicks/typing): no customer-side
+    # software, works headless/Docker/cloud. Frames and keystrokes go only between the customer's app and the browser.
+    remote_takeover: bool = field(default_factory=lambda: _bool("NAWA_REMOTE_TAKEOVER", True))
+
+    @property
+    def can_takeover(self) -> bool:
+        return self.takeover_visible or self.remote_takeover
+
 
 settings = Settings()
 for _d in (settings.data_dir, settings.tickets_dir, settings.spend_ledger.parent):

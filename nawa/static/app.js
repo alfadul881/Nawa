@@ -114,7 +114,7 @@ function follow(runId) {
       case 'interim': interims.push(...renderFinal(ev, runId, true)); break;
       case 'authorize_request': setTimeout(() => authorize(ev.option), 300); break;
       case 'takeover': showTakeover(ev, runId, box); setStatus(ev.reason === 'control' ? 'You have the browser' : 'Your turn: ' + ev.what); break;
-      case 'takeover_end': { const t = $('.takeover', box); if (t) t.remove(); setStatus('Carrying on…'); break; }
+      case 'takeover_end': { const t = $('.takeover', box); if (t) t.remove(); closeSecureBrowser(); setStatus('Carrying on…'); break; }
       case 'saved': $('.w-act', W(ev.worker)).textContent = 'Saved: ' + ev.files.join(', '); break;
       case 'memory': break;
       case 'final': interims.forEach((e) => e.remove()); interims = []; renderFinal(ev, runId); break;
@@ -140,15 +140,49 @@ function showTakeover(ev, runId, box) {
   const t = document.createElement('div'); t.className = 'takeover'; t.dir = 'auto';
   t.innerHTML = `<b>Your turn: ${esc(ev.what)}</b>${ev.site ? ' on ' + esc(ev.site) : ''}${ev.amount ? ' · amount shown: <b>' + esc(ev.amount) + '</b>' : ''}
     <div>${esc(ev.instructions || '')}</div>
-    <div class="muted">Use the Nawa browser window on this computer. Nawa is paused and sees nothing until you press Done.
+    <div class="muted">Use the secure browser that opens here. Nawa is paused and sees nothing until you press Done.
     Never type card details or codes into this chat.</div>
+    <div class="row"><button class="t-open">Open secure browser</button></div>
     <div class="row"><button class="primary t-done">${ev.reason === 'control' ? 'Give it back to Nawa' : 'Done'}</button>${ev.reason === 'control' ? '' : '<button class="t-cancel">I didn\'t finish</button>'}</div>`;
   const send = (done) => fetch(`/api/runs/${runId}/resume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done }) });
   $('.t-done', t).onclick = () => send(true);
   const c = $('.t-cancel', t); if (c) c.onclick = () => send(false);
+  $('.t-open', t).onclick = () => openSecureBrowser(runId, ev);
+  if (live.remote !== false) setTimeout(() => openSecureBrowser(runId, ev), 200);
   box.querySelectorAll('.thumb').forEach((i) => { i.hidden = true; });
   box.appendChild(t);
 }
+
+// ---- secure in-app browser (customer takeover without installing anything) ----
+let rb = null;
+function openSecureBrowser(runId, ev) {
+  if (rb && rb.runId === runId) { $('#rb').hidden = false; return; }
+  if (rb) rb.ws.close();
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const ws = new WebSocket(`${proto}://${location.host}/api/runs/${runId}/remote`);
+  rb = { runId, ws };
+  const box = $('#rb'), img = $('#rb-img'), kb = $('#rb-kb');
+  $('#rb-what').textContent = ev.what || 'Your turn';
+  $('#rb-url').textContent = '';
+  box.hidden = false;
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    if (d.t === 'frame') { img.src = 'data:image/jpeg;base64,' + d.img; $('#rb-url').textContent = d.url || ''; }
+    if (d.t === 'end') closeSecureBrowser();
+  };
+  ws.onclose = () => { if (rb && rb.ws === ws) closeSecureBrowser(); };
+  const pos = (e) => { const r = img.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
+  const sendJ = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o));
+  img.onmousedown = (e) => { e.preventDefault(); sendJ({ t: 'mouse', type: 'mousePressed', ...pos(e) }); };
+  img.onmouseup = (e) => { e.preventDefault(); sendJ({ t: 'mouse', type: 'mouseReleased', ...pos(e) }); kb.focus({ preventScroll: true }); };
+  img.onwheel = (e) => { e.preventDefault(); sendJ({ t: 'wheel', ...pos(e), dx: e.deltaX, dy: e.deltaY }); };
+  kb.oninput = () => { if (kb.value) { sendJ({ t: 'text', text: kb.value }); kb.value = ''; } };
+  kb.onkeydown = (e) => { if (['Enter', 'Backspace', 'Tab', 'Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Delete'].includes(e.key)) { e.preventDefault(); sendJ({ t: 'key', key: e.key }); } };
+  $('#rb-keyboard').onclick = () => kb.focus();
+  $('#rb-done').onclick = () => fetch(`/api/runs/${runId}/resume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done: true }) });
+  $('#rb-hide').onclick = () => { box.hidden = true; };
+}
+function closeSecureBrowser() { if (rb) { try { rb.ws.close(); } catch (e) {} } rb = null; $('#rb').hidden = true; $('#rb-img').removeAttribute('src'); }
 
 function renderBooking(b, runId) {
   const c = document.createElement('div'); c.className = 'card booking'; c.dir = 'auto';
@@ -285,7 +319,7 @@ $('#dev-on').checked = devOn();
 $('#dev-on').onchange = (e) => { localStorage.setItem('nawaDev', e.target.checked ? '1' : '0'); document.body.classList.toggle('dev', e.target.checked); };
 greet();
 fetch('/api/health').then((r) => r.json()).then((h) => {
-  live.canControl = !!h.can_take_control;
+  live.canControl = !!h.can_take_control; live.remote = !!h.remote_takeover;
   if (!h.llm_key_configured) addMsg('assistant', '⚠ No model API key configured (ANTHROPIC_API_KEY in .env). I can’t think until it’s set.');
   else if (h.budget_sar <= h.spent_sar_estimated) addMsg('assistant', `⚠ Budget limit reached (NAWA_BUDGET_SAR=${h.budget_sar}). Raise it in .env to continue.`);
 });

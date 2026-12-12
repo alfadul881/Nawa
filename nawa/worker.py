@@ -13,7 +13,7 @@ import re
 import time
 from dataclasses import dataclass, field
 
-from .browser import BrowserSession, domain_of, hub, jpeg_b64
+from .browser import ALT_ROUTES, BrowserSession, domain_of, fetch_readable, hub, jpeg_b64
 from .config import settings
 from .events import Run
 from .llm import BudgetExceeded, LLMUnavailable, complete, web_search
@@ -105,7 +105,19 @@ alternative source."""
 
 # The API accepts at most 20 strict tools per request. Strict schemas matter where a malformed call is costly
 # (navigation, findings, seats, takeover); simple utility tools run non-strict so checkout (23 tools) fits.
-NON_STRICT = {"look", "wait", "note", "get_images", "back", "switch_tab", "press_key", "scroll", "find_text"}
+NON_STRICT = {"look", "wait", "note", "get_images", "back", "switch_tab", "press_key", "scroll", "find_text", "fetch_page"}
+
+
+RECOVERABLE = {"protocol", "network", "timeout", "server", "unknown"}
+
+
+def _fetched_txt(url: str, f: dict) -> str:
+    if f["status"] != 200 or not f["text"]:
+        return f"FETCH FAILED for {url}: HTTP {f['status']} {f.get('error', '')}".strip()
+    links = "\n".join(f"- {t} -> {h}" for t, h in f["links"][:60])
+    data = "\n".join(f["data"])[:8000]
+    return (f"FETCHED {url} (HTTP 200, plain retrieval)\nTEXT: {f['text'][:7000]}\n"
+            + (f"EMBEDDED DATA: {data}\n" if data else "") + f"LINKS:\n{links}")
 
 
 def _tool(name: str, desc: str, props: dict, required: list[str] | None = None) -> dict:
@@ -128,6 +140,9 @@ TOOLS = [
     _tool("switch_tab", "Switch to tab index.", {"index": {"type": "integer"}}),
     _tool("wait", "Wait for loading content (seconds).", {"seconds": {"type": "number"}}),
     _tool("find_text", "Search the full page (all elements and text) for a word; returns matching ids and text snippets.", {"query": {"type": "string"}}),
+    _tool("fetch_page", "Direct retrieval of a public page without the browser (plain HTTP): readable text, embedded data "
+          "(JSON-LD/__NEXT_DATA__) and links. Use when a site will not render in the browser; facts read from the "
+          "official site's own page this way are verified (cite the url).", {"url": {"type": "string"}}),
     _tool("read_seat_map", "Read the seat map on the current page: rows, seat numbers, availability mapped from the legend, "
           "and blocks of `need` adjacent available seats (with element ids to click).", {"need": {"type": "integer"}}),
     _tool("check_seats_total", "Select exactly these seats (e.g. ['E8','E9','E10']) only to read the price summary, verify the "
@@ -328,6 +343,13 @@ class Worker:
     # -------------------------------------------------------------------------------------------
     async def _loop(self):
         s = self.session
+        learned = get_store().route_get(domain_of(self.task.start_url)) if self.task.start_url and not self.tx else ""
+        if learned in ALT_ROUTES:
+            alt = await hub.alt_session(learned)
+            if alt:
+                await s.close()
+                self.session = s = alt
+                self.route = learned
         if self.task.start_url:
             self.emit("action", text=f"Opening {domain_of(self.task.start_url)}")
             from urllib.parse import urlsplit
@@ -347,6 +369,12 @@ class Worker:
                 r = "SITE UNREACHABLE: " + r + " (access refused)"
             elif r.startswith("SITE UNREACHABLE"):
                 self.run.emit("diag", worker=self.id, kind="unreachable", **s.last_nav)
+            cause = s.last_nav.get("cause", "")
+            if r.startswith("SITE UNREACHABLE") and not self.tx and cause in RECOVERABLE:
+                rec = await self._recover(self.task.start_url, cause)
+                s = self.session
+                if rec:
+                    r = rec
             if r.startswith(("SITE UNREACHABLE", "DOMAIN DOES NOT EXIST")) and not self.tx:
                 # Dead source: drop it at once and switch to a secondary source (showtimes listing / aggregator).
                 d = domain_of(self.task.start_url)
@@ -496,7 +524,7 @@ class Worker:
 
     async def _takeover(self, a: dict) -> str:
         reason = a.get("reason", "other")
-        if not settings.takeover_visible:
+        if not settings.can_takeover:
             return ("TAKEOVER NOT POSSIBLE: this Nawa instance has no browser window the customer can use (Docker/headless). "
                     "Record kind=blocked explaining that purchases need the native run, then finish.")
         if reason == "payment":
@@ -524,6 +552,7 @@ class Worker:
             except Exception:
                 pass
         log.info("run=%s %s takeover start reason=%s", self.run.id, self.id, reason)
+        self.run.takeover_session = self.session
         ans = await self.run.wait_for_customer(info, settings.takeover_timeout_s)
         log.info("run=%s %s takeover end done=%s", self.run.id, self.id, ans.get("done"))
         if self.run.cancelled:
@@ -539,7 +568,7 @@ class Worker:
 
     async def _customer_control(self):
         """The customer pressed "Take control": pause this tab (no screenshots, no model) until they hand it back."""
-        if not settings.takeover_visible:
+        if not settings.can_takeover:
             return
         await self.session.unmask()
         page = await self.session.ensure_page()
@@ -548,8 +577,9 @@ class Worker:
         except Exception:
             pass
         info = {"worker": self.id, "reason": "control", "what": "You have control of the browser",
-                "instructions": "Use the Nawa browser window. Press Done when you want Nawa to carry on from there.",
+                "instructions": "Use the secure browser here. Press the button below when you want Nawa to carry on from there.",
                 "amount": "", "site": domain_of(page.url)}
+        self.run.takeover_session = self.session
         ans = await self.run.wait_for_customer(info, settings.takeover_timeout_s)
         if self.run.cancelled:
             raise asyncio.CancelledError()
@@ -580,6 +610,47 @@ class Worker:
             if e["kind"] == "city":
                 return e["canonical"]
         return settings.home_city
+
+    async def _recover(self, url: str, cause: str) -> str:
+        """The official site failed for a technical reason (not an access control): try other legitimate routes
+        (another browser engine, the site's mobile web, direct retrieval). Returns the new goto result, or ''."""
+        d = domain_of(url)
+        tried = []
+        for route in ALT_ROUTES:
+            if route == getattr(self, "route", ""):
+                continue
+            alt = await hub.alt_session(route)
+            if alt is None:
+                tried.append(f"{route}: not installed")
+                continue
+            self.emit("action", text="Trying another way in")
+            r = await alt.goto(url)
+            snap = await alt.snapshot() if not r.startswith(("SITE UNREACHABLE", "DOMAIN")) else None
+            c = alt.last_nav.get("cause", "")
+            if snap and c in ("", "unknown") and not ({"access_block", "challenge"} & set(snap.flags)) and len(snap.text) > 200:
+                old = self.session
+                self.session, self.route = alt, route
+                await old.close()
+                get_store().route_set(d, route)
+                self.run.emit("diag", worker=self.id, kind="recovered", cause=cause, route=route, domain=d)
+                self.log.append(f"(system: {d} failed in the default browser ({cause}); it loads via the {route} route, "
+                                "which you are now using.)")
+                return r
+            tried.append(f"{route}: {c or 'no usable page'}")
+            await alt.close()
+            if c == "denied" or (snap and "access_block" in snap.flags):
+                break  # an explicit refusal is final: no further routes
+        f = await fetch_readable(url)
+        self.run.emit("diag", worker=self.id, kind="recovery", cause=cause, domain=d, tried=tried,
+                      fetch_status=f["status"], fetch_chars=len(f["text"]))
+        if f["status"] == 200 and len(f["text"]) > 400:
+            self.loaded_domains.add(d)
+            self.fetch_mode = True
+            self.log.append(f"(system: {d} would not render in any browser route ({cause}), but its page is readable by "
+                            "direct retrieval. Work from fetch_page on this site's URLs (they are official pages: record "
+                            "facts as normal findings with the url). First page:\n" + _fetched_txt(url, f) + ")")
+            return f"Opened {url} by direct retrieval (HTTP 200)"
+        return ""
 
     def _to_fallback(self, domain: str, why: str) -> bool:
         """The official site is unusable: spend a few steps on a secondary source instead of giving up (once)."""
@@ -736,6 +807,17 @@ class Worker:
                 out = await s.wait(float(a.get("seconds", 2)))
             elif name == "find_text":
                 out = snap.find(a["query"])
+            elif name == "fetch_page":
+                self.fetches = getattr(self, "fetches", 0) + 1
+                if self.fetches > 6:
+                    return "NOT FETCHED: fetch limit for this task reached; record what you have and finish."
+                d = domain_of(a["url"])
+                self.emit("action", text=f"Reading {d} directly")
+                f = await fetch_readable(a["url"])
+                if f["status"] == 200 and f["text"]:
+                    self.loaded_domains.add(d)
+                    self.res.domains.append(d)
+                out = _fetched_txt(a["url"], f)
             elif name == "read_seat_map":
                 self.emit("action", text="Reading the seat map")
                 page = await s.ensure_page()

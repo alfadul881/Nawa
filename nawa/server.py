@@ -7,12 +7,13 @@ import logging
 import os
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .browser import hub
+from .remote import remote_browser
 from .config import settings
 from .events import RUNS, Run
 from .orchestrator import CONVERSATIONS, handle_authorized, handle_message
@@ -50,7 +51,7 @@ def index():
 @app.get("/api/health")
 def health():
     return {"ok": True, "llm_key_configured": bool(os.environ.get("ANTHROPIC_API_KEY")),
-            "budget_sar": settings.budget_sar, "can_take_control": settings.takeover_visible, "spent_sar_estimated": round(get_store().total_spend_sar(), 4),
+            "budget_sar": settings.budget_sar, "can_take_control": settings.can_takeover, "remote_takeover": settings.remote_takeover, "spent_sar_estimated": round(get_store().total_spend_sar(), 4),
             "models": {"worker": settings.model_worker, "escalation": settings.model_escalation,
                        "planner": settings.model_planner, "synth": settings.model_synth}}
 
@@ -135,10 +136,24 @@ def take_control(run_id: str, body: ControlIn):
     run = RUNS.get(run_id)
     if not run or run.done:
         raise HTTPException(404)
-    if not settings.takeover_visible:
+    if not settings.can_takeover:
         raise HTTPException(409, "this Nawa has no browser window you can use (Docker/headless)")
     run.control_request = body.worker
     return {"requested": True}
+
+
+@app.websocket("/api/runs/{run_id}/remote")
+async def remote(ws: WebSocket, run_id: str):
+    # Secure in-app browser: only while this run is waiting for the customer; nothing is stored or shown to a model.
+    run = RUNS.get(run_id)
+    await ws.accept()
+    if not run or not run.takeover or not run.takeover_session or not settings.remote_takeover:
+        await ws.close(code=4404)
+        return
+    try:
+        await remote_browser(ws, run)
+    except WebSocketDisconnect:
+        pass
 
 
 @app.get("/api/greeting")

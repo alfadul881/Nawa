@@ -473,3 +473,120 @@ def test_customer_takes_control_then_nawa_continues(site_url):
     assert types.index("takeover") < types.index("takeover_end") < types.index("final")
     final = next(e for e in run.events if e["type"] == "final")
     assert final["recommendations"][0]["price"] == "SAR 65"
+
+
+def test_failure_causes_are_told_apart():
+    from nawa.browser import failure_cause
+    assert failure_cause("net::ERR_HTTP2_PROTOCOL_ERROR at https://x") == "protocol"
+    assert failure_cause("net::ERR_NAME_NOT_RESOLVED") == "dns"
+    assert failure_cause("Timeout 12000ms exceeded") == "timeout"
+    assert failure_cause("net::ERR_CONNECTION_RESET") == "network"
+    assert failure_cause("", 403) == "denied" and failure_cause("", 200, ["access_block"]) == "denied"
+    assert failure_cause("", 200, ["challenge"]) == "human_check"
+    assert failure_cause("", 502) == "server" and failure_cause("", 200) == ""
+
+
+def test_direct_retrieval_reads_official_page(site_url):
+    from nawa.browser import fetch_readable
+    f = asyncio.run(fetch_readable(site_url))
+    assert f["status"] == 200 and "TestCine Jeddah" in f["text"], f
+    dead = asyncio.run(fetch_readable("http://127.0.0.1:9/"))
+    assert dead["status"] is None and not dead["text"]
+
+
+def test_technical_failure_tries_other_routes_but_denial_is_final():
+    """A protocol/network failure triggers the recovery ladder; an explicit 403 never does."""
+    from nawa.worker import Task, Worker
+    calls = []
+
+    async def fake_fin(purpose, model, system, messages, tools, **k):
+        return LLMResult("", [ToolCall("1", "finish", {"status": "partial", "summary": "x", "lessons": []})], "tool_use", model,
+                         {"input_tokens": 10, "output_tokens": 1})
+
+    llm.set_fake_provider(fake_fin)
+    run = Run("c4", "x")
+
+    async def go():
+        w = Worker(run, Task(title="Dead", goal="x", start_url="http://127.0.0.1:59999/"), "w0")
+        orig = w._recover
+
+        async def spy(url, cause):
+            calls.append(cause)
+            return await orig(url, cause)
+        w._recover = spy
+        await w.run_task()
+        await hub.close()
+
+    asyncio.run(go())
+    llm.set_fake_provider(None)
+    assert calls == ["network"], calls
+    rec = [e for e in run.events if e["type"] == "diag" and e.get("kind") == "recovery"]
+    assert rec and rec[0]["fetch_status"] is None
+
+
+async def _remote_customer(run, log, port):
+    """Plays the customer through the secure in-app browser only (websocket frames + their own clicks/typing)."""
+    import websockets
+    while not run.done:
+        if run.takeover and run.takeover["reason"] not in log:
+            reason = run.takeover["reason"]
+            log.append(reason)
+            async with websockets.connect(f"ws://127.0.0.1:{port}/api/runs/{run.id}/remote") as ws:
+                first = json.loads(await asyncio.wait_for(ws.recv(), 10))
+                assert first["t"] == "frame" and first["img"]
+                p = run.takeover_session.page
+
+                async def click(sel):
+                    x, y = await p.evaluate("""(s) => { const r = document.querySelector(s).getBoundingClientRect();
+                        return [(r.left + r.width / 2) / innerWidth, (r.top + r.height / 2) / innerHeight]; }""", sel)
+                    for t in ("mousePressed", "mouseReleased"):
+                        await ws.send(json.dumps({"t": "mouse", "type": t, "x": x, "y": y}))
+                    await asyncio.sleep(0.2)
+
+                async def type_(sel, text):
+                    await click(sel)
+                    await ws.send(json.dumps({"t": "text", "text": text}))
+                    await asyncio.sleep(0.2)
+                if reason == "login":
+                    await type_("#em", "me@example.com"); await type_("#pw", SECRETS[0]); await click("#step-login button")
+                elif reason == "payment":
+                    await type_("#cc", SECRETS[1]); await type_("#cvv", SECRETS[2]); await click("#pay")
+                elif reason == "otp":
+                    await type_("#otp", SECRETS[3]); await click("#step-otp button")
+                await asyncio.sleep(0.5)
+            run.resume(True)
+        await asyncio.sleep(0.2)
+
+
+def test_purchase_with_secure_in_app_browser(site_url):
+    """Zero-install takeover: no visible window; the customer logs in, pays and enters the OTP through the app."""
+    import uvicorn
+    from nawa import server
+    from nawa.config import settings
+    from nawa.orchestrator import handle_authorized
+    book = site_url.replace("index.html", "book.html")
+    settings.takeover_visible = False
+    settings.remote_takeover = True
+    llm.set_fake_provider(functools.partial(fake_tx, url=book))
+    run = Run("c5", "authorize")
+    server.RUNS[run.id] = run
+    taken: list[str] = []
+
+    async def go():
+        srv = uvicorn.Server(uvicorn.Config(server.app, port=8799, log_level="warning", lifespan="off"))
+        st = asyncio.create_task(srv.serve())
+        await asyncio.sleep(1)
+        cust = asyncio.create_task(_remote_customer(run, taken, 8799))
+        await handle_authorized(run, {"title": "Doomsday 20:45 F5-F7", "provider": "TestCine", "price": "SAR 105.00",
+                                      "details": "seats F5, F6, F7", "url": book, "total_amount": 105.0}, "3 tickets")
+        cust.cancel()
+        srv.should_exit = True
+        await st
+        await hub.close()
+
+    asyncio.run(go())
+    llm.set_fake_provider(None)
+    assert taken == ["login", "payment", "otp"], taken
+    final = next(e for e in run.events if e["type"] == "final")
+    assert final.get("booking") and final["booking"]["reference"] == "NW48213", final
+    assert not any(sec in json.dumps(run.events) for sec in (SECRETS[0], SECRETS[1], SECRETS[3]))

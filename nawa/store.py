@@ -154,6 +154,14 @@ class Store:
     def set_memory_enabled(self, on: bool) -> None:
         self._exec("INSERT OR REPLACE INTO settings VALUES ('memory_enabled', ?)", ("1" if on else "0",))
 
+    def route_get(self, domain: str) -> str:
+        """The execution route that last worked for a site whose default browser route failed ('' = default)."""
+        rows = self._all("SELECT value FROM settings WHERE key=?", ("route:" + domain,))
+        return rows[0]["value"] if rows else ""
+
+    def route_set(self, domain: str, route: str) -> None:
+        self._exec("INSERT OR REPLACE INTO settings VALUES (?, ?)", ("route:" + domain, route))
+
     def memory_all(self) -> list[dict]:
         return self._all("SELECT * FROM memory ORDER BY key")
 

@@ -75,3 +75,14 @@ body:not(.dev) .dev-only{display:none!important}
 #live .row{display:flex;gap:8px}#live .row button{padding:6px 12px;border-radius:8px;border:1px solid var(--line);cursor:pointer}
 #live-stop{background:#fff;color:var(--bad);border-color:var(--bad)!important}
 @media (max-width:600px){.progress .thumb{width:110px;height:70px}}
+
+/* secure in-app browser */
+#rb{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:30;padding:10px}
+#rb[hidden]{display:none}
+.rb-box{background:#fff;border-radius:12px;padding:10px;width:min(1100px,100%);max-height:100%;display:flex;flex-direction:column;gap:8px}
+.rb-head{display:flex;gap:10px;align-items:center}.rb-head #rb-url{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;direction:ltr}
+.rb-head button{border:0;background:none;font-size:16px;cursor:pointer}
+#rb-img{width:100%;max-height:75vh;object-fit:contain;background:#eee;border:2px solid #d9a400;border-radius:8px;cursor:pointer;user-select:none;touch-action:none}
+#rb-kb{position:absolute;opacity:0;width:1px;height:1px;left:-10px}
+.rb-box .row{display:flex;gap:8px;align-items:center}.rb-box .row .muted{flex:1}
+.rb-box button{padding:6px 12px;border-radius:8px;border:1px solid var(--line);cursor:pointer}
