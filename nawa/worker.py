@@ -687,6 +687,12 @@ class Worker:
                 if d in getattr(self.run, "dead_domains", set()):
                     return (f"SITE UNREACHABLE: {d} already failed or blocked during this request. Do not retry it; use "
                             "another official source or finish with status=blocked for it.")
+                self.gotos = getattr(self, "gotos", {})
+                self.gotos[a["url"]] = self.gotos.get(a["url"], 0) + 1
+                if self.gotos[a["url"]] > 2 and not self.tx:
+                    return ("NOT OPENED: you already opened this exact URL twice; going round in circles costs the customer "
+                            "time. Use a control on the current page, try a different URL, or finish now with what you "
+                            "recorded (status=partial, saying what is still missing).")
                 self.emit("action", text=f"Opening {d or a['url']}")
                 out = await s.goto(a["url"])
                 if re.search(r"\(HTTP (403|429)\)", out) and not self.tx:

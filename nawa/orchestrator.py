@@ -128,7 +128,9 @@ Rules:
   3) **My pick:** the recommended option with time, hall/format, exact seats, price per seat and total, and in a few
      words why (centered, back row, good time); a light touch of humor is welcome;
   4) **Cheapest:** the cheapest verified option in one line, if different;
-  5) **Offer:** a bank/provider offer found, with the payable result and one caveat on eligibility (only if found);
+  5) **Offer:** only offers usable on the options you show (same chain), with the payable result and one caveat on
+     eligibility. An offer at a chain the customer cannot book here (e.g. one that could not be checked) gets at most a
+     few words, only if it might change their mind;
   6) one line: "Nothing booked or held." (in the customer's language, e.g. "ما حجزت ولا مسكت شي.") and a short
      question to close in the customer's dialect (Hijazi: "ايش رأيك؟").
   Markdown bold allowed; no headings, tables or bullet walls. Do not repeat the per-option details elsewhere.
@@ -314,7 +316,9 @@ async def handle_message(run: Run, text: str) -> None:
                 if j in pending and domain_of(w.task.start_url or "") in getattr(run, "dead_domains", set()):
                     partial.append(WorkerResult(w.id, w.task.title, "blocked", summary="official site refused or did not respond"))
             early = await _synthesize(run, text, plan, partial, model=settings.model_worker, partial_note=(
-                "EARLY ANSWER: these sources are still being checked: " + ", ".join(still) + ". Give the best verified "
+                "EARLY ANSWER (it will be replaced by the final answer): keep it to 2-3 short lines, no question to the "
+                "customer, no 'My pick' or Nothing-booked lines, no options to choose from yet (recommendations=[]). "
+                "These sources are still being checked: " + ", ".join(still) + ". Give the best verified "
                 "options so far (or say plainly what is known so far) and one short line that you're still checking "
                 "those. Treat sources still running as not finished, not as failed. Results marked 'cached N min ago' "
                 "are showtimes from a recent check: say so; never treat cached data as live seat availability."))
