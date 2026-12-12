@@ -3,7 +3,8 @@ services:
     build: .
     ports: ["8000:8000"]
     env_file: .env
-    volumes: ["nawa-data:/data"]
+    # The spend ledger is a host folder shared with native runs, so both write ONE financial record.
+    volumes: ["nawa-data:/data", "./ledger:/app/ledger", "./tickets:/app/tickets"]
     shm_size: "1gb"
 volumes:
   nawa-data:
