@@ -37,6 +37,12 @@ mode:
   (check the preferred one first plus the other major chains). Assume, say the assumption in one short line, start.
   Phonetic spellings are normal: "Seen" = Scene Cinemas, "فوكس" = VOX, "موفي" = Muvi (see RESOLVED NAMES and the
   dictionary). Quantity missing: check for 2 seats and say so.
+- "book": the customer wants to go ahead with an option Nawa offered earlier ("yes", "go ahead", "book the 8:45 one",
+  "احجزها"). book_option_index = its 0-based position in the latest "Options:" list of the conversation (-1 if none
+  fits; then use "clarify" naming the options). reply = one short line saying you're opening the confirmation for
+  that option. Nawa CAN book: after the customer confirms in the Authorize box, Nawa does the checkout and hands
+  the customer its browser window only for login, card details and the verification code. Never say you can't book
+  or pay, and never tell the customer to book it themselves.
 - "research": the request needs live information from websites. reply = one short natural acknowledgement that states
   key resolved details/assumptions (e.g. the exact date), in the customer's language.
 
@@ -66,7 +72,8 @@ one-off request details. Empty list if none."""
 PLANNER_SCHEMA = {
     "type": "object",
     "properties": {
-        "mode": {"type": "string", "enum": ["chat", "clarify", "research"]},
+        "mode": {"type": "string", "enum": ["chat", "clarify", "research", "book"]},
+        "book_option_index": {"type": "integer"},
         "language": {"type": "string"},
         "reply": {"type": "string"},
         "category": {"type": "string"},
@@ -83,7 +90,7 @@ PLANNER_SCHEMA = {
                            "status": {"type": "string", "enum": ["confirmed", "inferred"]}},
             "required": ["key", "value", "status"], "additionalProperties": False}},
     },
-    "required": ["mode", "language", "reply", "category", "constraints", "assumptions", "tasks", "memory_updates"],
+    "required": ["mode", "book_option_index", "language", "reply", "category", "constraints", "assumptions", "tasks", "memory_updates"],
     "additionalProperties": False,
 }
 
@@ -111,11 +118,15 @@ Rules:
 - unknowns: at most 3 short customer-meaningful items, no technical wording; material things you could not verify (e.g. adjacent seats require login, bank discount terms).
 - message: short, natural, in the customer's language; lead with the answer; mention key assumptions once.
   Markdown allowed. Do not repeat every card detail in the message.
+- Totals read on a seat page can exclude booking fees that a site adds later in checkout (e.g. "online handling
+  fees"). Unless a finding shows the checkout/booking-summary total, say "seat-page total; online booking fees may
+  be added at checkout" and put the seat-page total in total_amount.
 - total_amount: the verified payable total for the customer's requested quantity as a number (e.g. 105.0), or 0 if no
   verified total exists. url: the deepest verified booking URL for that option (e.g. the seat-selection page).
   details must name the exact seats/quantity/ticket type so the purchase can follow it.
-- purchase_offer.available=true when a concrete option could be booked; prompt = one line offering to proceed,
-  noting that payment requires their explicit authorization."""
+- purchase_offer.available=true when a concrete option could be booked; prompt = one line: Nawa can book it for
+  them: press "Book this…" (or just say which one) and confirm; Nawa handles checkout and hands them the browser only
+  for login, card details and the code. Never say Nawa can't book or pay."""
 
 SYNTH_SCHEMA = {
     "type": "object",
@@ -139,6 +150,8 @@ SYNTH_SCHEMA = {
 
 # conversation_id -> list of {"role": "user"|"assistant", "content": str}
 CONVERSATIONS: dict[str, list[dict]] = {}
+# conversation_id -> the latest recommendations offered (for "go ahead with that one")
+LAST_OFFERS: dict[str, list[dict]] = {}
 
 
 DIALECTS = {
@@ -225,6 +238,20 @@ async def handle_message(run: Run, text: str) -> None:
                 run.emit("memory", key=m["key"], value=m["value"], status=m["status"])
         history.append({"role": "user", "content": text})
 
+        if plan["mode"] == "book":
+            offers = LAST_OFFERS.get(run.conversation_id, [])
+            i = plan.get("book_option_index", -1)
+            opt = offers[i] if 0 <= i < len(offers) else None
+            if opt and opt.get("verified") and (opt.get("total_amount") or 0) > 0:
+                run.emit("authorize_request", option=opt)
+                final = {"message": plan["reply"], "recommendations": [], "unknowns": [], "purchase_offer": {"available": False, "prompt": ""}}
+            else:
+                final = {"message": "I don't have a verified total for that option yet, so I can't book it. Want me to check it first?",
+                         "recommendations": [], "unknowns": [], "purchase_offer": {"available": False, "prompt": ""}}
+            history.append({"role": "assistant", "content": final["message"]})
+            run.emit("final", **final)
+            status = "answered"
+            return
         if plan["mode"] != "research" or not plan.get("tasks"):
             final = {"message": plan["reply"], "recommendations": [], "unknowns": [], "purchase_offer": {"available": False, "prompt": ""}}
             history.append({"role": "assistant", "content": plan["reply"]})
@@ -285,6 +312,7 @@ async def handle_message(run: Run, text: str) -> None:
         final = await _synthesize(run, text, plan, results)
         history.append({"role": "assistant", "content": final["message"] + "\nOptions: " +
                         json.dumps([{k: r[k] for k in ('title', 'when', 'price', 'url')} for r in final["recommendations"]], ensure_ascii=False)})
+        LAST_OFFERS[run.conversation_id] = final.get("recommendations", [])
         final["workers"] = [{"title": r.title, "status": r.status, "steps": r.steps, "findings": len(r.findings),
                              "duration_s": r.duration_s, "error": r.error, "summary": r.summary} for r in results]
         run.emit("final", **final)
@@ -394,7 +422,7 @@ async def handle_authorized(run: Run, option: dict, request_text: str) -> None:
                    "I verified this on the site's confirmation page" + (" and saved your tickets." if files else "."))
             status = "purchased"
         elif changes:
-            msg = ("I stopped before payment because the terms changed: " + "; ".join(c["summary"] for c in changes)[:400] +
+            msg = ("I stopped before payment because the terms changed: " + "; ".join(c["summary"].rstrip(". ") for c in changes)[:400] +
                    ". Nothing was charged. Authorize again if the new terms are fine.")
             status = "changed"
         elif failed:

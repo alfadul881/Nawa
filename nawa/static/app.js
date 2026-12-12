@@ -69,6 +69,7 @@ function follow(runId) {
         const act = $('.w-act', W(ev.worker)); act.textContent = '';
         const dev = document.createElement('span'); dev.className = 'dev-only'; dev.textContent = ev.error ? ('⚠ ' + ev.error) : (ev.summary || ''); act.appendChild(dev); break; }
       case 'interim': renderFinal(ev, runId, true); break;
+      case 'authorize_request': setTimeout(() => authorize(ev.option), 300); break;
       case 'takeover': showTakeover(ev, runId, box); break;
       case 'takeover_end': { const t = $('.takeover', box); if (t) t.remove(); break; }
       case 'saved': $('.w-act', W(ev.worker)).textContent = 'Saved: ' + ev.files.join(', '); break;
@@ -157,12 +158,16 @@ function renderFinal(ev, runId, interim) {
 
 function authorize(rec) {
   $('#modal-body').innerHTML = `<p><b>${esc(rec.provider)}</b><br>${esc(rec.title)}<br>${esc(rec.when)}<br>${esc(rec.details)}<br><b>${esc(rec.price)}</b></p>
-    <p>You authorize a payment of up to <b>${esc(String(rec.total_amount))}</b>. If the price or terms change, Nawa stops and asks again.</p>`;
+    <p>Maximum you authorize: <input id="auth-max" type="number" step="0.01" min="0" value="${esc(String(rec.total_amount))}" style="width:7em">
+    <br><span class="muted">Seat-page total ${esc(String(rec.total_amount))}. Sites can add online booking fees at checkout; raise the maximum if you
+    accept them. Above this amount Nawa stops before payment and asks again.</span></p>`;
   $('#modal').hidden = false;
   $('#modal-cancel').onclick = () => { $('#modal').hidden = true; };
   $('#modal-ok').onclick = async () => {
+    const max = parseFloat($('#auth-max').value) || rec.total_amount;
+    rec = { ...rec, total_amount: max };
     $('#modal').hidden = true;
-    addMsg('user', `✅ Authorized: ${rec.title} (up to ${rec.total_amount})`);
+    addMsg('user', `✅ Authorized: ${rec.title} (up to ${max})`);
     const r = await fetch('/api/authorize', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ conversation_id: cid, option: rec, request_text: lastRequest, confirm: true }) });
     follow((await r.json()).run_id);
