@@ -85,6 +85,16 @@ Runs happen on the founder's PC (the dev sandbox cannot reach consumer sites). R
   The Muvi worker hit the step limit and lost its summary. The click-loop refusal fired, and no transient VOX lessons
   remain.
 
+### Cinema run 14: commit a3822e8. **Primary scenario reached: 3 adjacent seats + total verified**
+* Date resolved deterministically: Thu 2026-12-17.
+* read_seat_map on Empire Al Andalus (18:00, 2D, Screen 5) returned the full map (A/B/C Standard mostly free, D/E/F
+  Prime partly taken, G Premium sold out) and recommended Prime E8–E10.
+* Seats selected to read the total: 3 × 35.00 = **105.00 grand total** ("Incl. Tax & Fees 27.39" shown; currency not
+  printed, SAR implied). No checkout, payment or login. The final answer offered authorized purchase.
+* Defects: selection wasn't re-verified after messy clicks (one click may have hit D8), and the seats weren't
+  released (hold ended when the browser closed). 206 s, 0.77 SAR. Fix: the seat map returns a `selected` list,
+  re-read after selecting, explicit release + verification, and fees-inclusion stated.
+
 ### Cinema run 13: commit 62b0cc0
 The planner resolved "next Thursday" as 24 Dec (runs 1–12: 17 Dec). The model's date interpretation was
 inconsistent. The film isn't listed in Jeddah on 24 Dec, so no seat map was reached. 218 s, 0.70 SAR. **Fix:**
@@ -153,7 +163,8 @@ repeated wait/look; lessons tagged with their domain (no more `chromewebdata`); 
 | 2026-12-12 | Chalet run 10 + cinema run 11 | 0.86 |
 | 2026-12-12 | Cinema run 12 | 0.54 |
 | 2026-12-12 | Cinema run 13 | 0.70 |
-| | **Total estimated to date** | **≈ 10.1** |
+| 2026-12-12 | Cinema run 14 | 0.77 |
+| | **Total estimated to date** | **≈ 10.9** |
 
 Expected order of magnitude (estimate, to be measured): one cinema request with 2–3 workers × ~20 steps on
 Haiku 5.5 plus Sonnet 5.5 planning/synthesis ≈ 0.2–0.6 SAR.

@@ -39,9 +39,11 @@ How you work:
 - Seat maps: call read_seat_map(need=<number of seats>). Its result is AUTHORITATIVE: it maps seat colours to the
   page legend deterministically. Do not second-guess it from screenshots. Record the recommended block (row, seat
   numbers, zone/price tier) as a seats finding, then click those seat ids to read the total.
-- Total price: you may select the chosen adjacent seats ONLY to read the price summary (subtotal, fees, VAT, grand
-  total, currency) and ticket-type options, then record it, then click the same seats again to release them. Never
-  press proceed/pay/checkout beyond the step that shows the total. Record the currency exactly as shown.
+- Total price: you may select the chosen adjacent seats ONLY to read the price summary. Procedure:
+  1) click the recommended seat ids; 2) call read_seat_map again and use its "selected" list as the truth about which
+  seats are selected (fix it if wrong); 3) record subtotal, fees/VAT lines and grand total exactly, saying whether
+  fees are included in the grand total, and the currency (or that none is printed); 4) release: click the selected
+  seats again and confirm with read_seat_map that "selected" is empty. Never press proceed/pay/checkout.
 - Use look when the snapshot is not enough (seat maps, canvas, icons-only controls). Its image shows red id labels.
 - Record each verified fact with record_finding AS SOON AS you see it (screening time, price, hall/format, seat
   availability, discount terms...). Include the exact evidence text. Never invent or estimate a value as verified.

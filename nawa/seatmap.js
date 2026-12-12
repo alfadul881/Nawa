@@ -137,6 +137,7 @@
     legend: legend.map((L) => `${L.label}=${L.meaning} (${L.sig.bg})`),
     signatures: Object.entries(sigs).map(([k, n]) => `${sigMeaning[k]}: ${n} seats [${k}]`),
     rows: summary,
+    selected: rows.flatMap((R) => R.seats.filter((c) => c.state === 'selected').map((c) => `${R.label || '?'}${c.t || '?'}`)),
     blocks: blocks.slice(0, 30),
     note: 'Row listing left-to-right as displayed. x = unavailable, * = selected, ? = state unknown (check with look).',
   };
