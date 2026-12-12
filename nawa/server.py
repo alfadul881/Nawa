@@ -125,6 +125,12 @@ def resume(run_id: str, body: ResumeIn):
     return {"resumed": True}
 
 
+@app.get("/api/takeovers")
+def takeovers():
+    # Lets any open Nawa tab show "Your turn" for a waiting run, even one started elsewhere or in a closed tab.
+    return [{"run_id": r.id, **r.takeover} for r in RUNS.values() if r.takeover]
+
+
 @app.get("/api/tickets/{name}")
 def ticket(name: str):
     path = (settings.tickets_dir / name).resolve()

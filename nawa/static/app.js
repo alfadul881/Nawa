@@ -194,6 +194,19 @@ input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey)
 $('#composer').onsubmit = (e) => { e.preventDefault(); const t = input.value.trim(); if (!t || currentRun) return; input.value = ''; input.style.height = 'auto'; send(t); };
 $('#stop').onclick = () => currentRun && fetch(`/api/runs/${currentRun}/stop`, { method: 'POST' });
 
+// Takeovers for runs this tab is not following (started elsewhere, or the tab was reloaded).
+setInterval(async () => {
+  try {
+    const list = await (await fetch('/api/takeovers')).json();
+    const shown = new Set([...document.querySelectorAll('.takeover[data-run]')].map((e) => e.dataset.run));
+    document.querySelectorAll('.takeover[data-run]').forEach((e) => { if (!list.find((t) => t.run_id === e.dataset.run)) e.remove(); });
+    for (const t of list) if (!shown.has(t.run_id) && t.run_id !== currentRun) {
+      const holder = document.createElement('div'); chat.appendChild(holder);
+      showTakeover(t, t.run_id, holder); holder.querySelector('.takeover').dataset.run = t.run_id; scroll();
+    }
+  } catch (e) { /* server restarting */ }
+}, 3000);
+
 function greet() { addMsg('assistant', 'Hi, I’m Nawa. Tell me what you need: movies, padel, chalets, restaurants… أهلاً، وش تبي أسوي لك اليوم؟'); }
 greet();
 fetch('/api/health').then((r) => r.json()).then((h) => {
