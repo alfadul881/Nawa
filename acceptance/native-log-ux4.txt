@@ -1,0 +1,12 @@
+
+[notice] A new release of pip is available: 25.3 -> 26.3.1
+[notice] To update, run: C:\Users\alfad\Documents\Codex\2026-12-04\nawa-personal-init-001-technical-discovery\nawa-browser-lab\Nawa\.venv\Scripts\python.exe -m pip install --upgrade pip
+INFO:     Started server process [23376]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57794 - "GET / HTTP/1.1" 200 OK
