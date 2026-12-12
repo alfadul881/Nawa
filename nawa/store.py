@@ -75,6 +75,16 @@ class Store:
             _OPENING[0] = float(self._all("SELECT COALESCE(SUM(cost_sar),0) s FROM ledger")[0]["s"])
             _ledger_append({"ts": round(time.time(), 3), "run_id": "opening", "purpose": "ledger_created", "model": "", "sar": 0})
         self._purge_transient_lessons()
+        self._load_seed_knowledge()
+
+    def _load_seed_knowledge(self) -> None:
+        seed = Path(__file__).parent / "knowledge_seed.json"
+        try:
+            data = json.loads(seed.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        for item in data.get("lessons", []):
+            self.add_lesson(item["domain"], item.get("category", ""), item["lesson"], True)
 
     def _purge_transient_lessons(self) -> None:
         """Startup hygiene: drop transient-state lessons, lessons for never-loaded domains, and near-duplicates."""

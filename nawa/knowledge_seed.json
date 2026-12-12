@@ -1,0 +1,7 @@
+{
+  "_comment": "Versioned operational knowledge learned on real sites (procedures only: no prices, dates, movies or seats). Loaded into the knowledge store at startup.",
+  "lessons": [
+    {"domain": "ksa.empirecinemas.com", "category": "cinema", "lesson": "Movie pages first show a 'Rules of Entry' notice (I Agree) and a 'Select Cinema' card modal; controls behind them do not respond. Click I Agree, then the city card (e.g. 'Jeddah - Al Andalus Mall'); the site saves the cinema and returns to home. Re-open the movie page; sessions load after several seconds (skeleton first)."},
+    {"domain": "ksa.empirecinemas.com", "category": "cinema", "lesson": "Seat pages (/en/seats/<cinema>/<session>/...) open with a rating notice; after closing it an invisible layer can remain, so use read_seat_map and check_seats_total rather than clicking seats one by one."}
+  ]
+}

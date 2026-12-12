@@ -35,6 +35,10 @@ How you work:
   "show times" pages, seat maps. Close cookie banners and pop-ups that block the page. Prefer the English UI if offered.
 - Take the shortest path to the facts: a movie/venue page often lists all showtimes by location and date; site search
   and filters beat browsing menus; a URL pattern you have seen can be edited directly.
+- Location pickers: when a modal asks you to choose a city/cinema/branch (cards or a list), pick the requested city
+  there: that is how such sites set location; controls behind an open modal do not respond. Accept a rules/terms
+  notice (e.g. "I Agree") only when it blocks the page and is not a purchase. After choosing, re-open the page you
+  needed and give sessions a few seconds to load (skeletons = loading).
 - If the page STATUS is LOADING, wait. If an element is missing, use find_text, scroll, or look (screenshot).
 - Seat maps: call read_seat_map(need=<number of seats>). Its result is AUTHORITATIVE: it maps seat colours to the
   page legend deterministically. Do not second-guess it from screenshots. Record the recommended block (row, seat
@@ -302,6 +306,7 @@ class Worker:
                 # Dead source: drop it at once (no model calls) so the answer comes from the sources that respond.
                 d = domain_of(self.task.start_url)
                 self.unreachable[d] = 2
+                self.run.dead_domains = getattr(self.run, "dead_domains", set()) | {d}
                 self.res.domains.append(d)
                 self.res.status = "blocked"
                 self.res.summary = f"{d} did not load ({r.split(':')[0].lower()})."
@@ -328,6 +333,21 @@ class Worker:
             if snap.url.startswith("http"):
                 self.res.domains.append(domain_of(snap.url))
                 self.loaded_domains.add(domain_of(snap.url))
+            if "access_block" in snap.flags and not self.tx:
+                # Bot wall / "you have been blocked": give a challenge page a few seconds, then drop the site
+                # deterministically (no model calls, no bypass attempts).
+                await asyncio.sleep(5)
+                snap = await s.snapshot()
+                if "access_block" in snap.flags:
+                    d = domain_of(snap.url)
+                    self.run.dead_domains = getattr(self.run, "dead_domains", set()) | {d}
+                    self.log.append(f"(system: {d} blocks automated access. It is dropped for this request; do not return to it.)")
+                    if not self.res.findings and step <= 3:
+                        self.res.status = "blocked"
+                        self.res.summary = f"{d} blocked access (bot protection); not bypassed."
+                        return
+                    await s.back()
+                    continue
             jpeg = await s.screenshot(marks=self.want_image)
             self.run.screens[self.id] = jpeg
             self.emit("screen", url=snap.url, step=step)
@@ -543,8 +563,14 @@ class Worker:
         s = self.session
         try:
             if name == "goto":
-                self.emit("action", text=f"Opening {domain_of(a['url']) or a['url']}")
+                d = domain_of(a["url"] if a["url"].startswith("http") else "https://" + a["url"])
+                if d in getattr(self.run, "dead_domains", set()):
+                    return (f"SITE UNREACHABLE: {d} already failed or blocked during this request. Do not retry it; use "
+                            "another official source or finish with status=blocked for it.")
+                self.emit("action", text=f"Opening {d or a['url']}")
                 out = await s.goto(a["url"])
+                if out.startswith(("SITE UNREACHABLE", "DOMAIN DOES NOT EXIST")):
+                    self.run.dead_domains = getattr(self.run, "dead_domains", set()) | {d}
             elif name == "search_web":
                 self.emit("action", text=f"Searching the web: {a['query']}")
                 r = await self._search(a["query"])

@@ -239,14 +239,17 @@ async def handle_message(run: Run, text: str) -> None:
         jobs = [asyncio.create_task(run_one(w)) for w in workers]
         run.jobs = jobs  # cancelled with the run
         done, pending = await asyncio.wait(jobs, timeout=settings.answer_after_s)
-        if pending and any(w.res.findings for w in workers):
-            # Early answer from what is verified so far; the remaining sources keep working.
-            partial = [w.res for w in workers if w.res.findings or w.res.status != "failed" or w.res.summary]
+        if pending and not done:  # nobody finished yet: answer as soon as the first source is done
+            done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+        if pending:
+            # Early answer from the sources that finished (and verified findings so far); the rest keep working.
+            partial = [w.res for w in workers if w.res.findings or w.res.status != "failed"]
             still = [w.task.title for w, j in zip(workers, jobs) if j in pending]
             run.emit("status", text="Sharing what I have so far…")
             early = await _synthesize(run, text, plan, partial, partial_note=(
-                "EARLY ANSWER: other sources are still being checked (" + ", ".join(still) + "). Give the best verified "
-                "options so far and say in one short line that you're still checking those. Findings so far stay verified."))
+                "EARLY ANSWER: these sources are still being checked: " + ", ".join(still) + ". Give the best verified "
+                "options so far (or say plainly what is known so far) and one short line that you're still checking "
+                "those. Treat sources still running as not finished, not as failed."))
             run.emit("interim", **early)
         if pending:
             await asyncio.wait(pending)
