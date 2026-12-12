@@ -10,6 +10,7 @@ Not yet implemented. Code existing ≠ capability working.
 | Chat UI: EN/AR, RTL auto, mobile layout, live worker previews, findings stream, cards, copy/share, stop | Tested offline (synthetic run, desktop + 390px mobile screenshots) |
 | Planner: language, relative dates (deterministic calendar), assumptions, task split, memory extraction | Implemented; date calendar tested offline; model behaviour **not yet tested against real model** |
 | Browser worker: snapshot (incl. script-clickable divs/SVG, states, frames, tabs), click/type/select/scroll/keys/back/tabs, loading waits | Tested offline (synthetic dynamic site: cookie banner, async showtimes, seat map with sold seats) |
+| Seat-map reader (rows, legend mapping, adjacent blocks) | Tested offline + on live Empire page DOM (manual JS run); not yet in an end-to-end run |
 | Visual fallback (screenshot + id overlay) and escalation to stronger model when stuck | Implemented, not yet tested against real model |
 | Web discovery: provider web-search tool (default), browser search fallback | Browser search **Failed** in real run 1; API search implemented, request shape verified on mock |
 | Verified findings with evidence + partial results on timeout/failure/stop | Tested offline |
@@ -83,6 +84,13 @@ Runs happen on the founder's PC (the dev sandbox cannot reach consumer sites). R
 * Cinema (211 s, 0.54 SAR): regression. The Empire worker stopped at a header/tile date conflict before the seat map.
   The Muvi worker hit the step limit and lost its summary. The click-loop refusal fired, and no transient VOX lessons
   remain.
+
+Seat maps (after studying Empire's real seat page): new deterministic `read_seat_map` tool. It detects the seat
+grid generically (dominant size cluster of small cells), reads row letters and zone headings, maps each seat's
+colour signature to the page legend (EN/AR keywords, nearest colour), drops spacer cells, and lists blocks of N
+adjacent available seats split at aisles. On the live Empire seat page it reproduced the map exactly (Occupied
+grey and House Seat green vs Available outline). The worker may select the chosen seats only to read the total, then
+must release them. It never proceeds to payment.
 
 Fixes after runs 10–11: final wrap-up turn when the step limit is reached (records + honest summary + lessons);
 conflicting date indicators handled instead of stopping; get_images also returns og:image and background images.

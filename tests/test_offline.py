@@ -171,3 +171,24 @@ def test_lessons_filtered_and_deduplicated():
     store.add_lesson("example-cine.sa", "cinema", "Open the movie page, ?d=YYYY-MM-DD lists all sessions by cinema", True)
     lessons = [k for k in store.knowledge_all() if k["domain"] == "example-cine.sa"]
     assert len(lessons) == 1 and lessons[0]["successes"] == 2
+
+
+def test_read_seat_map(site_url):
+    from nawa.worker import SEATMAP_JS
+
+    async def go():
+        s = await hub.session()
+        await s.goto(site_url)
+        p = await s.ensure_page()
+        await p.evaluate("seats('19:30', 65)")
+        await asyncio.sleep(0.2)
+        data = await p.evaluate(SEATMAP_JS, {"need": 2})
+        await s.close()
+        await hub.close()
+        return data
+
+    data = asyncio.run(go())
+    assert data["found"], data
+    blocks = [b["size"] for b in data["blocks"]]
+    # seats F1..F8, sold 2,3,6 -> available runs: [1], [4,5], [7,8]
+    assert sorted(blocks) == [2, 2], data

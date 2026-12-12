@@ -19,6 +19,7 @@ from .events import Run
 from .llm import BudgetExceeded, LLMUnavailable, complete, web_search
 
 log = logging.getLogger("nawa.worker")
+SEATMAP_JS = (__import__("pathlib").Path(__file__).parent / "seatmap.js").read_text()
 IGNORED_DOMAINS = {"", "chromewebdata", "duckduckgo.com", "html.duckduckgo.com", "bing.com", "google.com"}
 from .store import get_store
 
@@ -35,9 +36,11 @@ How you work:
 - Take the shortest path to the facts: a movie/venue page often lists all showtimes by location and date; site search
   and filters beat browsing menus; a URL pattern you have seen can be edited directly.
 - If the page STATUS is LOADING, wait. If an element is missing, use find_text, scroll, or look (screenshot).
-- Seat maps: seats are often text-less elements with a color=... state. Use look to read the legend (which colour means
-  available/taken/selected) and map colours to seats; report rows and seat numbers of adjacent available seats.
-  Always record the currency exactly as shown (e.g. SAR/ر.س), and price per ticket vs total incl. fees.
+- Seat maps: call read_seat_map(need=<number of seats>) first. It maps seat colours to the legend and lists blocks of
+  adjacent available seats. Record the best block (row, seat numbers, zone/price tier). If states show "?" use look.
+- Total price: you may select the chosen adjacent seats ONLY to read the price summary (subtotal, fees, VAT, grand
+  total, currency) and ticket-type options, then record it, then click the same seats again to release them. Never
+  press proceed/pay/checkout beyond the step that shows the total. Record the currency exactly as shown.
 - Use look when the snapshot is not enough (seat maps, canvas, icons-only controls). Its image shows red id labels.
 - Record each verified fact with record_finding AS SOON AS you see it (screening time, price, hall/format, seat
   availability, discount terms...). Include the exact evidence text. Never invent or estimate a value as verified.
@@ -94,6 +97,8 @@ TOOLS = [
     _tool("switch_tab", "Switch to tab index.", {"index": {"type": "integer"}}),
     _tool("wait", "Wait for loading content (seconds).", {"seconds": {"type": "number"}}),
     _tool("find_text", "Search the full page (all elements and text) for a word; returns matching ids and text snippets.", {"query": {"type": "string"}}),
+    _tool("read_seat_map", "Read the seat map on the current page: rows, seat numbers, availability mapped from the legend, "
+          "and blocks of `need` adjacent available seats (with element ids to click).", {"need": {"type": "integer"}}),
     _tool("get_images", "List the main images on the page (photos of properties, venues, posters) with their URLs.", {}),
     _tool("look", "Get a screenshot of the viewport with element ids overlaid, for visual understanding.", {}),
     _tool("note", "Save a short working note for yourself (plans, what you tried).", {"text": {"type": "string"}}),
@@ -437,6 +442,11 @@ class Worker:
                 out = await s.wait(float(a.get("seconds", 2)))
             elif name == "find_text":
                 out = snap.find(a["query"])
+            elif name == "read_seat_map":
+                self.emit("action", text="Reading the seat map")
+                page = await s.ensure_page()
+                data = await page.evaluate(SEATMAP_JS, {"need": int(a.get("need") or 1)})
+                out = json.dumps(data, ensure_ascii=False)[:5000]
             elif name == "get_images":
                 imgs = await s.ensure_page()
                 data = await imgs.evaluate("""() => {
