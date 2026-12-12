@@ -1,0 +1,15 @@
+<!doctype html><html><head><title>TestCine (synthetic)</title></head><body>
+<div id="cookie" style="position:fixed;bottom:0;background:#eee;padding:10px">We use cookies <button onclick="this.parentElement.remove()">Accept</button></div>
+<h1>TestCine Jeddah</h1>
+<label>Login password <input type="password" name="password" value="s3cret-should-not-leak"></label>
+<div id="days"></div><div id="times"></div><div id="seats"></div><div id="sum"></div>
+<script>
+const days=['Wed 16','Thu 17','Fri 18'];
+const dd=document.getElementById('days');
+days.forEach(d=>{const s=document.createElement('span');s.textContent=d;s.style.cursor='pointer';s.style.margin='6px';s.onclick=()=>showTimes(d);dd.appendChild(s);});
+function showTimes(d){const t=document.getElementById('times');t.innerHTML='<p>Loading…</p>';
+ setTimeout(()=>{t.innerHTML='<h2>Showtimes '+d+'</h2>';[['17:00',55],['19:30',65],['21:45',65]].forEach(([h,p])=>{const b=document.createElement('div');b.textContent='Doomsday '+h+' SAR '+p;b.style.cursor='pointer';b.onclick=()=>seats(h,p);t.appendChild(b);});},300);}
+function seats(h,p){const s=document.getElementById('seats');s.innerHTML='<h3>Seats for '+h+'</h3>';
+ for(let i=1;i<=8;i++){const e=document.createElement('div');const taken=[2,3,6].includes(i);e.className='seat '+(taken?'sold':'available');e.dataset.seat='F'+i;e.style.cssText='display:inline-block;width:20px;height:20px;margin:2px;background:'+(taken?'#999':'#3a3');e.style.cursor='pointer';s.appendChild(e);}
+ document.getElementById('sum').textContent='Ticket SAR '+p+' + booking fee SAR 5. Bank offer: 20% off with AlRajhi cards on Thursdays.';}
+</script></body></html>

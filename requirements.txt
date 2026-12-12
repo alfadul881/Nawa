@@ -1,0 +1,6 @@
+anthropic>=2.20,<3
+fastapi>=0.115
+uvicorn[standard]>=0.30
+playwright==1.66.0
+pydantic>=2
+python-dotenv>=1

@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d3e">
+<title>Nawa · نوى</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="brand">Nawa <span>نوى</span></div>
+  <div class="hdr-actions">
+    <button id="btn-new" title="New conversation">New</button>
+    <button id="btn-panel" title="Memory, costs, diagnostics">☰</button>
+  </div>
+</header>
+
+<main id="chat" aria-live="polite"></main>
+
+<aside id="panel" hidden>
+  <h3>Memory <label class="switch"><input type="checkbox" id="mem-on"> on</label></h3>
+  <ul id="mem-list"></ul>
+  <form id="mem-form"><input id="mem-key" placeholder="key"><input id="mem-val" placeholder="value"><button>Add</button></form>
+  <h3>Cost (estimated)</h3>
+  <div id="costs"></div>
+  <h3>Learned sites</h3>
+  <ul id="sites"></ul>
+  <h3>Diagnostics</h3>
+  <ul id="diag"></ul>
+</aside>
+
+<div id="modal" hidden>
+  <div class="modal-box">
+    <h3>Authorize this booking?</h3>
+    <div id="modal-body"></div>
+    <p class="muted">Nawa will open the booking and prepare it up to the payment step, then stop. No payment is made without you.</p>
+    <div class="modal-actions"><button id="modal-cancel">Cancel</button><button id="modal-ok" class="primary">Authorize</button></div>
+  </div>
+</div>
+
+<form id="composer">
+  <textarea id="input" dir="auto" rows="1" placeholder="Ask Nawa… اطلب من نوى"></textarea>
+  <button id="send" class="primary" type="submit">Send</button>
+  <button id="stop" type="button" hidden>Stop</button>
+</form>
+<script src="/static/app.js"></script>
+</body>
+</html>

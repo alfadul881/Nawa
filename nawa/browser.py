@@ -1,0 +1,384 @@
+"""Browser layer: one Chromium process, an isolated context per worker, semantic page snapshots,
+robust actions with verification signals, sensitive-field protection, and web search via the browser."""
+from __future__ import annotations
+
+import asyncio
+import base64
+import os
+import re
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from urllib.parse import quote_plus, urlparse, parse_qs, unquote
+
+from playwright.async_api import Browser, BrowserContext, Frame, Page, async_playwright
+
+from .config import settings
+
+SNAPSHOT_JS = (Path(__file__).parent / "snapshot.js").read_text()
+UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+      "Chrome/131.0.0.0 Safari/537.36")
+MASK_CSS = ("input[type=password],input[autocomplete^=cc-],input[autocomplete=one-time-code],"
+            "input[name*=card i],input[name*=cvv i],input[name*=cvc i],input[name*=otp i]"
+            "{filter:blur(8px)!important;-webkit-text-security:disc!important}")
+
+
+def domain_of(url: str) -> str:
+    try:
+        host = urlparse(url).hostname or ""
+    except Exception:
+        return ""
+    return host[4:] if host.startswith("www.") else host
+
+
+@dataclass
+class Snapshot:
+    url: str
+    title: str
+    elements: list[dict]
+    text: str
+    busy: bool
+    flags: list[str]
+    scroll: str
+    tabs: list[str]
+    frames: dict[int, Frame] = field(default_factory=dict, repr=False)
+
+    def render(self, max_elements: int = 160, max_text: int = 6000) -> str:
+        """Compact, model-facing description of the page."""
+        inview = [e for e in self.elements if e["inView"]]
+        offview = [e for e in self.elements if not e["inView"]]
+        chosen = inview[:max_elements]
+        if len(chosen) < max_elements:
+            chosen += offview[: max_elements - len(chosen)]
+        lines = []
+        for e in chosen:
+            kind = e["role"] or e["tag"]
+            if e["type"] and e["tag"] == "input":
+                kind += f":{e['type']}"
+            s = f"[{e['id']}] {kind} \"{e['label']}\""
+            if e["value"]:
+                s += f" value=\"{e['value']}\""
+            if e["sensitive"]:
+                s += " (SENSITIVE: customer takeover only)"
+            if e["states"]:
+                s += " {" + ",".join(e["states"]) + "}"
+            if e["href"] and not e["href"].startswith("javascript"):
+                s += f" -> {e['href'][:80]}"
+            if not e["inView"]:
+                s += " (off-screen)"
+            lines.append(s)
+        hidden = len(self.elements) - len(chosen)
+        txt = self.text[:max_text]
+        more = f"\n…(page text truncated; {len(self.text) - max_text} more chars, use find_text)" if len(self.text) > max_text else ""
+        return (
+            f"URL: {self.url}\nTITLE: {self.title}\nTABS: {self.tabs}\nSCROLL: {self.scroll}\n"
+            f"STATUS: {'LOADING' if self.busy else 'idle'}{' FLAGS: ' + ','.join(self.flags) if self.flags else ''}\n"
+            f"INTERACTIVE ELEMENTS ({len(self.elements)} total{', ' + str(hidden) + ' not shown, use find_text' if hidden > 0 else ''}):\n"
+            + "\n".join(lines)
+            + f"\n\nVISIBLE TEXT:\n{txt}{more}"
+        )
+
+    def find(self, query: str, limit: int = 40) -> str:
+        q = query.lower()
+        hits = [e for e in self.elements if q in (e["label"] + " " + e["value"] + " " + e["href"]).lower()]
+        out = [f"[{e['id']}] {e['role'] or e['tag']} \"{e['label']}\" {{{','.join(e['states'])}}}" for e in hits[:limit]]
+        idx = [m.start() for m in re.finditer(re.escape(q), self.text.lower())][:8]
+        snippets = [self.text[max(0, i - 160): i + 240] for i in idx]
+        return (f"Elements matching '{query}' ({len(hits)}):\n" + "\n".join(out) +
+                f"\n\nText matches ({len(idx)}):\n" + "\n---\n".join(snippets))
+
+
+class BrowserHub:
+    """Owns the Playwright browser; hands out isolated sessions."""
+
+    def __init__(self):
+        self._pw = None
+        self._browser: Browser | None = None
+        self._lock = asyncio.Lock()
+
+    async def browser(self) -> Browser:
+        async with self._lock:
+            if self._browser is None or not self._browser.is_connected():
+                self._pw = self._pw or await async_playwright().start()
+                kw = dict(headless=settings.headless, args=["--disable-blink-features=AutomationControlled", "--lang=en-US"])
+                path = settings.chrome_path or (os.path.exists("/usr/bin/google-chrome") and "/usr/bin/google-chrome") or None
+                if path:
+                    kw["executable_path"] = path
+                self._browser = await self._pw.chromium.launch(**kw)
+            return self._browser
+
+    async def session(self) -> "BrowserSession":
+        b = await self.browser()
+        lat, lon = (float(x) for x in os.environ.get("NAWA_GEO", "21.5433,39.1728").split(","))
+        ctx = await b.new_context(
+            user_agent=UA, locale="en-US", timezone_id=settings.timezone, viewport={"width": 1366, "height": 900},
+            geolocation={"latitude": lat, "longitude": lon}, permissions=["geolocation"],
+            extra_http_headers={"Accept-Language": "en-US,en;q=0.9,ar;q=0.8"},
+        )
+        return BrowserSession(ctx)
+
+    async def close(self):
+        if self._browser:
+            await self._browser.close()
+        if self._pw:
+            await self._pw.stop()
+        self._browser = self._pw = None
+
+
+hub = BrowserHub()
+
+
+class BrowserSession:
+    def __init__(self, ctx: BrowserContext):
+        self.ctx = ctx
+        self.page: Page | None = None
+        self.last: Snapshot | None = None
+        self.last_jpeg: bytes | None = None
+        ctx.on("page", self._on_page)
+
+    def _on_page(self, p: Page):
+        self.page = p  # follow newly opened tabs automatically
+
+    async def ensure_page(self) -> Page:
+        if self.page is None or self.page.is_closed():
+            pages = [p for p in self.ctx.pages if not p.is_closed()]
+            self.page = pages[-1] if pages else await self.ctx.new_page()
+        return self.page
+
+    async def close(self):
+        try:
+            await self.ctx.close()
+        except Exception:
+            pass
+
+    # ---------------- observation ----------------
+    async def settle(self, timeout: float = 6.0):
+        p = await self.ensure_page()
+        t0 = time.time()
+        try:
+            await p.wait_for_load_state("domcontentloaded", timeout=timeout * 1000)
+        except Exception:
+            pass
+        try:
+            await p.wait_for_load_state("networkidle", timeout=max(500, (timeout - (time.time() - t0)) * 1000))
+        except Exception:
+            pass
+        await asyncio.sleep(0.4)
+
+    async def snapshot(self) -> Snapshot:
+        p = await self.ensure_page()
+        elements: list[dict] = []
+        frames: dict[int, Frame] = {}
+        text_parts, flags, busy = [], set(), False
+        meta = {}
+        next_id = 1
+        for fr in p.frames:
+            if fr.is_detached():
+                continue
+            try:
+                r = await asyncio.wait_for(fr.evaluate(SNAPSHOT_JS, {"startId": next_id, "maxScan": 5000}), 8)
+            except Exception:
+                continue
+            if fr is p.main_frame:
+                meta = r
+            elif not r["elements"] and len(r["text"]) < 20:
+                continue
+            for e in r["elements"]:
+                frames[e["id"]] = fr
+            elements += r["elements"]
+            next_id = r["nextId"]
+            if r["text"]:
+                text_parts.append(r["text"] if fr is p.main_frame else f"[frame {domain_of(fr.url)}] {r['text'][:4000]}")
+            flags.update(r["flags"])
+            busy = busy or r["busy"]
+        tabs = [f"{i}{'*' if pg is p else ''}:{(pg.url or '')[:60]}" for i, pg in enumerate(self.ctx.pages)]
+        sy, sh, vh = meta.get("scrollY", 0), meta.get("scrollH", 0), meta.get("viewH", 900)
+        snap = Snapshot(
+            url=p.url, title=meta.get("title", ""), elements=elements, text="\n".join(text_parts), busy=busy,
+            flags=sorted(flags), scroll=f"{sy}/{max(0, sh - vh)}px", tabs=tabs, frames=frames,
+        )
+        self.last = snap
+        return snap
+
+    async def screenshot(self, marks: bool = False) -> bytes:
+        """Viewport JPEG with sensitive inputs blurred. marks=True overlays element ids (set-of-marks) for visual reasoning."""
+        p = await self.ensure_page()
+        try:
+            await p.add_style_tag(content=MASK_CSS)
+        except Exception:
+            pass
+        overlay = False
+        if marks and self.last:
+            boxes = [e for e in self.last.elements if e["inView"] and self.last.frames.get(e["id"]) is p.main_frame][:250]
+            try:
+                await p.evaluate(
+                    """(boxes) => { const root = document.createElement('div'); root.id='__nawa_marks';
+                    root.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:2147483647';
+                    for (const b of boxes) { const d=document.createElement('div');
+                      d.textContent=b.id; d.style.cssText=`position:fixed;left:${b.x-b.w/2}px;top:${b.y-b.h/2}px;font:bold 10px sans-serif;color:#fff;background:#d00;padding:0 2px;border-radius:2px`;
+                      root.appendChild(d);} document.body.appendChild(root); }""",
+                    boxes,
+                )
+                overlay = True
+            except Exception:
+                pass
+        try:
+            data = await p.screenshot(type="jpeg", quality=55, timeout=10000)
+        finally:
+            if overlay:
+                try:
+                    await p.evaluate("() => document.getElementById('__nawa_marks')?.remove()")
+                except Exception:
+                    pass
+        self.last_jpeg = data
+        return data
+
+    # ---------------- actions ----------------
+    def _locator(self, eid: int):
+        if not self.last or eid not in self.last.frames:
+            raise ValueError(f"Element [{eid}] is not on the current snapshot. Re-read the page.")
+        return self.last.frames[eid].locator(f'[data-nawa-id="{eid}"]').first
+
+    def _elem(self, eid: int) -> dict:
+        for e in self.last.elements if self.last else []:
+            if e["id"] == eid:
+                return e
+        raise ValueError(f"Element [{eid}] not found")
+
+    async def goto(self, url: str) -> str:
+        if not re.match(r"^https?://", url):
+            url = "https://" + url
+        p = await self.ensure_page()
+        try:
+            resp = await p.goto(url, wait_until="domcontentloaded", timeout=30000)
+        except Exception as e:
+            return f"Navigation failed: {type(e).__name__}: {str(e)[:200]}"
+        await self.settle()
+        status = resp.status if resp else "?"
+        return f"Opened {p.url} (HTTP {status})"
+
+    async def click(self, eid: int) -> str:
+        e = self._elem(eid)
+        p = await self.ensure_page()
+        before = p.url
+        loc = self._locator(eid)
+        try:
+            await loc.click(timeout=5000)
+        except Exception as ex1:
+            try:
+                await loc.click(timeout=3000, force=True)
+            except Exception:
+                try:
+                    await loc.evaluate("el => el.click()")
+                except Exception:
+                    return f"Click on [{eid}] failed: {str(ex1)[:160]}"
+        await self.settle(4)
+        p2 = await self.ensure_page()
+        moved = " Page navigated to " + p2.url if p2.url != before else ""
+        tab = " (switched to new tab)" if p2 is not p else ""
+        return f"Clicked [{eid}] \"{e['label'][:50]}\".{moved}{tab}"
+
+    async def click_xy(self, x: int, y: int) -> str:
+        p = await self.ensure_page()
+        await p.mouse.click(x, y)
+        await self.settle(4)
+        return f"Clicked at ({x},{y})."
+
+    async def type(self, eid: int, text: str, submit: bool = False) -> str:
+        e = self._elem(eid)
+        if e["sensitive"]:
+            return "REFUSED: this is a sensitive field (password/card/OTP). It requires customer takeover."
+        loc = self._locator(eid)
+        try:
+            await loc.fill(text, timeout=5000)
+        except Exception:
+            try:
+                await loc.click(timeout=3000)
+                await (await self.ensure_page()).keyboard.type(text, delay=30)
+            except Exception as ex:
+                return f"Typing into [{eid}] failed: {str(ex)[:160]}"
+        if submit:
+            await loc.press("Enter")
+        await self.settle(3)
+        return f"Typed \"{text}\" into [{eid}]{' and pressed Enter' if submit else ''}."
+
+    async def select(self, eid: int, option: str) -> str:
+        loc = self._locator(eid)
+        try:
+            await loc.select_option(label=option, timeout=4000)
+        except Exception:
+            try:
+                await loc.select_option(value=option, timeout=3000)
+            except Exception as ex:
+                return f"Select failed on [{eid}]: {str(ex)[:160]}. If this is a custom dropdown, click it and then click the option."
+        await self.settle(3)
+        return f"Selected \"{option}\" in [{eid}]."
+
+    async def press(self, key: str) -> str:
+        p = await self.ensure_page()
+        await p.keyboard.press(key)
+        await self.settle(3)
+        return f"Pressed {key}."
+
+    async def scroll(self, direction: str = "down", eid: int | None = None) -> str:
+        p = await self.ensure_page()
+        if eid:
+            try:
+                await self._locator(eid).scroll_into_view_if_needed(timeout=3000)
+                return f"Scrolled [{eid}] into view."
+            except Exception as ex:
+                return f"Scroll failed: {str(ex)[:120]}"
+        dy = {"down": 700, "up": -700, "bottom": 100000, "top": -100000}.get(direction, 700)
+        await p.mouse.wheel(0, dy)
+        await asyncio.sleep(0.8)
+        return f"Scrolled {direction}."
+
+    async def back(self) -> str:
+        p = await self.ensure_page()
+        await p.go_back(timeout=15000)
+        await self.settle()
+        return f"Went back to {p.url}"
+
+    async def switch_tab(self, index: int) -> str:
+        pages = self.ctx.pages
+        if 0 <= index < len(pages):
+            self.page = pages[index]
+            await self.page.bring_to_front()
+            return f"Switched to tab {index}: {self.page.url}"
+        return "No such tab."
+
+    async def wait(self, seconds: float) -> str:
+        await asyncio.sleep(min(max(seconds, 0.5), 10))
+        return f"Waited {seconds}s."
+
+    # ---------------- web search (via the browser, no paid search API) ----------------
+    async def search(self, query: str, limit: int = 8) -> list[dict]:
+        prev = self.page
+        page = await self.ctx.new_page()
+        results: list[dict] = []
+        try:
+            await page.goto(f"https://html.duckduckgo.com/html/?q={quote_plus(query)}&kl=xa-en",
+                            wait_until="domcontentloaded", timeout=20000)
+            for a in (await page.query_selector_all("a.result__a"))[: limit * 2]:
+                href = await a.get_attribute("href") or ""
+                if "uddg=" in href:
+                    href = unquote(parse_qs(urlparse(href).query).get("uddg", [href])[0])
+                if "duckduckgo.com/y.js" in href:  # ads
+                    continue
+                results.append({"title": (await a.inner_text()).strip(), "url": href})
+        except Exception:
+            pass
+        if not results:
+            try:
+                await page.goto(f"https://www.bing.com/search?q={quote_plus(query)}&cc=SA", wait_until="domcontentloaded", timeout=20000)
+                for a in (await page.query_selector_all("li.b_algo h2 a"))[:limit]:
+                    results.append({"title": (await a.inner_text()).strip(), "url": await a.get_attribute("href") or ""})
+            except Exception:
+                pass
+        await page.close()
+        self.page = prev
+        return results[:limit]
+
+
+def jpeg_b64(data: bytes) -> str:
+    return base64.standard_b64encode(data).decode()

@@ -1,0 +1,166 @@
+"""SQLite persistence: cost ledger, personal memory, operational site knowledge, run log."""
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+import time
+from pathlib import Path
+from typing import Any
+
+from .config import PRICES_USD_PER_MTOK, USD_TO_SAR, settings
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS ledger (
+  id INTEGER PRIMARY KEY, ts REAL, run_id TEXT, purpose TEXT, model TEXT,
+  input_tokens INTEGER, output_tokens INTEGER, cache_read INTEGER, cache_write INTEGER,
+  cost_usd REAL, cost_sar REAL, kind TEXT DEFAULT 'estimated'
+);
+CREATE TABLE IF NOT EXISTS memory (
+  key TEXT PRIMARY KEY, value TEXT, status TEXT, source TEXT, updated REAL
+);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+CREATE TABLE IF NOT EXISTS knowledge (
+  domain TEXT, category TEXT, lesson TEXT, successes INTEGER DEFAULT 0, failures INTEGER DEFAULT 0,
+  created REAL, last_validated REAL, PRIMARY KEY (domain, lesson)
+);
+CREATE TABLE IF NOT EXISTS sites (
+  domain TEXT PRIMARY KEY, category TEXT, entry_url TEXT, notes TEXT,
+  successes INTEGER DEFAULT 0, failures INTEGER DEFAULT 0, last_status TEXT, updated REAL
+);
+CREATE TABLE IF NOT EXISTS runs (
+  run_id TEXT PRIMARY KEY, ts REAL, request TEXT, status TEXT, duration_s REAL, cost_sar REAL, summary TEXT
+);
+"""
+
+
+class Store:
+    def __init__(self, path: Path | None = None):
+        self.path = path or settings.data_dir / "nawa.db"
+        self._lock = threading.Lock()
+        self.db = sqlite3.connect(self.path, check_same_thread=False)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript(_SCHEMA)
+        self.db.commit()
+
+    def _exec(self, sql: str, args: tuple = ()) -> sqlite3.Cursor:
+        with self._lock:
+            cur = self.db.execute(sql, args)
+            self.db.commit()
+            return cur
+
+    def _all(self, sql: str, args: tuple = ()) -> list[dict]:
+        with self._lock:
+            return [dict(r) for r in self.db.execute(sql, args).fetchall()]
+
+    # ---------- cost ledger ----------
+    @staticmethod
+    def estimate_usd(model: str, inp: int, out: int, cache_read: int = 0, cache_write: int = 0) -> float:
+        pi, po = PRICES_USD_PER_MTOK.get(model, (5.0, 25.0))
+        return (inp * pi + cache_read * pi * 0.1 + cache_write * pi * 1.25 + out * po) / 1_000_000
+
+    def record_usage(self, run_id: str, purpose: str, model: str, inp: int, out: int,
+                     cache_read: int = 0, cache_write: int = 0) -> float:
+        usd = self.estimate_usd(model, inp, out, cache_read, cache_write)
+        sar = usd * USD_TO_SAR
+        self._exec(
+            "INSERT INTO ledger (ts, run_id, purpose, model, input_tokens, output_tokens, cache_read, cache_write, cost_usd, cost_sar) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (time.time(), run_id, purpose, model, inp, out, cache_read, cache_write, usd, sar),
+        )
+        return sar
+
+    def total_spend_sar(self, run_id: str | None = None) -> float:
+        if run_id:
+            rows = self._all("SELECT COALESCE(SUM(cost_sar),0) s FROM ledger WHERE run_id=?", (run_id,))
+        else:
+            rows = self._all("SELECT COALESCE(SUM(cost_sar),0) s FROM ledger")
+        return float(rows[0]["s"])
+
+    def ledger_summary(self) -> dict:
+        by_model = self._all(
+            "SELECT model, purpose, COUNT(*) calls, SUM(input_tokens) input_tokens, SUM(output_tokens) output_tokens, "
+            "SUM(cache_read) cache_read, ROUND(SUM(cost_sar),4) cost_sar FROM ledger GROUP BY model, purpose"
+        )
+        return {"total_sar_estimated": round(self.total_spend_sar(), 4), "budget_sar": settings.budget_sar,
+                "breakdown": by_model, "note": "Estimated from token counts x list prices; not provider-confirmed."}
+
+    # ---------- personal memory ----------
+    def memory_enabled(self) -> bool:
+        rows = self._all("SELECT value FROM settings WHERE key='memory_enabled'")
+        return rows[0]["value"] == "1" if rows else True
+
+    def set_memory_enabled(self, on: bool) -> None:
+        self._exec("INSERT OR REPLACE INTO settings VALUES ('memory_enabled', ?)", ("1" if on else "0",))
+
+    def memory_all(self) -> list[dict]:
+        return self._all("SELECT * FROM memory ORDER BY key")
+
+    def memory_set(self, key: str, value: str, status: str = "inferred", source: str = "conversation") -> None:
+        existing = self._all("SELECT status FROM memory WHERE key=?", (key,))
+        # Never downgrade a confirmed fact to inferred automatically.
+        if existing and existing[0]["status"] == "confirmed" and status == "inferred":
+            return
+        self._exec("INSERT OR REPLACE INTO memory VALUES (?,?,?,?,?)", (key, value, status, source, time.time()))
+
+    def memory_delete(self, key: str) -> None:
+        self._exec("DELETE FROM memory WHERE key=?", (key,))
+
+    # ---------- operational knowledge (non-personal) ----------
+    def site_upsert(self, domain: str, category: str, entry_url: str, status: str) -> None:
+        ok = 1 if status in ("success", "partial", "unavailable") else 0
+        bad = 0 if ok else 1
+        self._exec(
+            "INSERT INTO sites (domain, category, entry_url, notes, successes, failures, last_status, updated) "
+            "VALUES (?,?,?,?,?,?,?,?) ON CONFLICT(domain) DO UPDATE SET "
+            "category=COALESCE(NULLIF(excluded.category,''), category), entry_url=COALESCE(NULLIF(excluded.entry_url,''), entry_url), "
+            "successes=successes+excluded.successes, failures=failures+excluded.failures, "
+            "last_status=excluded.last_status, updated=excluded.updated",
+            (domain, category, entry_url, "", ok, bad, status, time.time()),
+        )
+
+    def sites(self, category: str | None = None) -> list[dict]:
+        if category:
+            return self._all("SELECT * FROM sites WHERE category=? ORDER BY successes DESC", (category,))
+        return self._all("SELECT * FROM sites ORDER BY category, successes DESC")
+
+    def lessons_for(self, domain: str, limit: int = 12) -> list[dict]:
+        return self._all(
+            "SELECT * FROM knowledge WHERE domain=? AND successes >= failures ORDER BY successes DESC, last_validated DESC LIMIT ?",
+            (domain, limit),
+        )
+
+    def add_lesson(self, domain: str, category: str, lesson: str, success: bool) -> None:
+        now = time.time()
+        self._exec(
+            "INSERT INTO knowledge (domain, category, lesson, successes, failures, created, last_validated) VALUES (?,?,?,?,?,?,?) "
+            "ON CONFLICT(domain, lesson) DO UPDATE SET successes=successes+excluded.successes, "
+            "failures=failures+excluded.failures, last_validated=excluded.last_validated",
+            (domain, category, lesson.strip()[:400], 1 if success else 0, 0 if success else 1, now, now),
+        )
+
+    def mark_lessons(self, domain: str, success: bool) -> None:
+        """Validate (or invalidate) every lesson that was supplied to a worker for this domain."""
+        col = "successes" if success else "failures"
+        self._exec(f"UPDATE knowledge SET {col}={col}+1, last_validated=? WHERE domain=?", (time.time(), domain))
+
+    def knowledge_all(self) -> list[dict]:
+        return self._all("SELECT * FROM knowledge ORDER BY domain, successes DESC")
+
+    # ---------- runs ----------
+    def run_save(self, run_id: str, request: str, status: str, duration_s: float, cost_sar: float, summary: Any) -> None:
+        self._exec("INSERT OR REPLACE INTO runs VALUES (?,?,?,?,?,?,?)",
+                   (run_id, time.time(), request, status, duration_s, cost_sar, json.dumps(summary, ensure_ascii=False)[:20000]))
+
+    def runs(self, limit: int = 50) -> list[dict]:
+        return self._all("SELECT * FROM runs ORDER BY ts DESC LIMIT ?", (limit,))
+
+
+_store: Store | None = None
+
+
+def get_store() -> Store:
+    global _store
+    if _store is None:
+        _store = Store()
+    return _store
