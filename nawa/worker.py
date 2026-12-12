@@ -19,7 +19,7 @@ from .events import Run
 from .llm import BudgetExceeded, LLMUnavailable, complete, web_search
 
 log = logging.getLogger("nawa.worker")
-SEATMAP_JS = (__import__("pathlib").Path(__file__).parent / "seatmap.js").read_text()
+SEATMAP_JS = (__import__("pathlib").Path(__file__).parent / "seatmap.js").read_text(encoding="utf-8")
 IGNORED_DOMAINS = {"", "chromewebdata", "duckduckgo.com", "html.duckduckgo.com", "bing.com", "google.com"}
 from .store import get_store
 
@@ -36,8 +36,9 @@ How you work:
 - Take the shortest path to the facts: a movie/venue page often lists all showtimes by location and date; site search
   and filters beat browsing menus; a URL pattern you have seen can be edited directly.
 - If the page STATUS is LOADING, wait. If an element is missing, use find_text, scroll, or look (screenshot).
-- Seat maps: call read_seat_map(need=<number of seats>) first. It maps seat colours to the legend and lists blocks of
-  adjacent available seats. Record the best block (row, seat numbers, zone/price tier). If states show "?" use look.
+- Seat maps: call read_seat_map(need=<number of seats>). Its result is AUTHORITATIVE: it maps seat colours to the
+  page legend deterministically. Do not second-guess it from screenshots. Record the recommended block (row, seat
+  numbers, zone/price tier) as a seats finding, then click those seat ids to read the total.
 - Total price: you may select the chosen adjacent seats ONLY to read the price summary (subtotal, fees, VAT, grand
   total, currency) and ticket-type options, then record it, then click the same seats again to release them. Never
   press proceed/pay/checkout beyond the step that shows the total. Record the currency exactly as shown.
@@ -167,6 +168,7 @@ class Worker:
         self.supplied_lessons: set[str] = set()
         self.unreachable: dict[str, int] = {}
         self.loaded_domains: set[str] = set()
+        self.data_outputs: list[str] = []
         self.last_out = ""
 
     def emit(self, kind: str, **kw):
@@ -292,6 +294,9 @@ class Worker:
                 else:
                     out = "skipped: the page changed after your previous action; re-read the new page first"
                 short = json.dumps(call.input, ensure_ascii=False)[:160]
+                if call.name in ("read_seat_map", "find_text", "search_web", "get_images") and len(str(out)) > 600:
+                    # Data tools: the full result goes to the next prompt (the log keeps a short version).
+                    self.data_outputs.append(f"{call.name} {short}:\n{str(out)[:5000]}")
                 self.log.append(f"[{step}] {call.name} {short} -> {str(out)[:600]}")
                 log.info("run=%s %s step=%d model=%s %s %s -> %s", self.run.id, self.id, step, model, call.name, short, str(out)[:160])
                 if call.name == "goto" and isinstance(out, str) and out.startswith(("SITE UNREACHABLE", "DOMAIN DOES NOT EXIST")):
@@ -366,7 +371,11 @@ class Worker:
         if self.task.siblings:
             scope = ("\nSCOPE: other workers are covering in parallel: " + "; ".join(self.task.siblings) +
                      ". Do not do their work; stay on your task.")
-        return (f"TASK: {self.task.goal}\nCONTEXT: {self.task.context}{scope}\n{lessons_txt}\n\n"
+        data = ""
+        if self.data_outputs:
+            data = "\n\nFULL RESULT OF YOUR LAST DATA TOOL CALL(S):\n" + "\n---\n".join(self.data_outputs[-2:])
+            self.data_outputs = self.data_outputs[-2:]
+        return (f"TASK: {self.task.goal}\nCONTEXT: {self.task.context}{scope}\n{lessons_txt}{data}\n\n"
                 f"PROGRESS LOG (most recent last):\n{log}\n\nNOTES:\n{notes}\n\nFINDINGS SO FAR:\n{findings}\n\n"
                 f"STEP {step}. {'Wrap up soon: record what you have and finish.' if step > settings.worker_max_steps - 4 else ''}\n\n"
                 f"CURRENT PAGE:\n{snap.render()}")
@@ -445,8 +454,31 @@ class Worker:
             elif name == "read_seat_map":
                 self.emit("action", text="Reading the seat map")
                 page = await s.ensure_page()
-                data = await page.evaluate(SEATMAP_JS, {"need": int(a.get("need") or 1)})
+                need = int(a.get("need") or 1)
+                data = {}
+                for _ in range(5):  # seat grids often render after the page settles
+                    data = await page.evaluate(SEATMAP_JS, {"need": need})
+                    if data.get("found"):
+                        break
+                    await asyncio.sleep(1.5)
+                if data.get("found"):
+                    blocks = data.get("blocks", [])
+                    if blocks:
+                        # Prefer middle rows and seats near the row centre (typical best view); deterministic.
+                        rows = [b["row"] for b in blocks]
+                        mid = len(data.get("rows", [])) / 2
+                        order = {r: i for i, r in enumerate([x.split(":")[0].split(" ")[0] for x in data.get("rows", [])])}
+                        best = min(blocks, key=lambda b: abs(order.get(b["row"], mid) - mid * 1.2))
+                        n = need
+                        k = max(0, (len(best["seats"]) - n) // 2)
+                        data["recommended"] = {"row": best["row"], "zone": best.get("zone", ""),
+                                               "seats": best["seats"][k:k + n], "ids": best["ids"][k:k + n]}
+                        data["instruction"] = ("This map reading is authoritative (legend-mapped). Use 'recommended' unless "
+                                               "the customer asked otherwise; record it as a seats finding.")
+                    else:
+                        data["instruction"] = f"No block of {need} adjacent available seats on this map."
                 out = json.dumps(data, ensure_ascii=False)[:5000]
+                self.emit("tool_output", tool=name, output=out)
             elif name == "get_images":
                 imgs = await s.ensure_page()
                 data = await imgs.evaluate("""() => {

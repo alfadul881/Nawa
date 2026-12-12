@@ -85,6 +85,17 @@ Runs happen on the founder's PC (the dev sandbox cannot reach consumer sites). R
   The Muvi worker hit the step limit and lost its summary. The click-loop refusal fired, and no transient VOX lessons
   remain.
 
+### Cinema run 12 (native Chrome): commit 261ed19
+read_seat_map was called and its legend was mapped correctly, but the worker never acted on the blocks. **Root
+cause:** data-tool results reached the model cut to 600 characters, so the blocks never arrived, and the worker
+judged the colours "ambiguous". Also: a Windows cp1252 crash reading seatmap.js, and select_option failing on
+custom dropdowns. Empire's full Thursday listing was verified (2D 18:00/20:45/21:15, Premiere 19:30/22:45, Sphera
+20:30, 4DX 19:45/23:00). 210 s, 0.54 SAR.
+
+Fixes: full data-tool results (seat map, find_text, search, images) are passed to the next prompt; read_seat_map
+retries until the grid renders, returns a deterministic recommended block, and is declared authoritative; tool
+outputs are logged into diagnostics; UTF-8 file reads; custom-dropdown support in select_option.
+
 Seat maps (after studying Empire's real seat page): new deterministic `read_seat_map` tool. It detects the seat
 grid generically (dominant size cluster of small cells), reads row letters and zone headings, maps each seat's
 colour signature to the page legend (EN/AR keywords, nearest colour), drops spacer cells, and lists blocks of N
@@ -134,7 +145,8 @@ repeated wait/look; lessons tagged with their domain (no more `chromewebdata`); 
 | 2026-12-12 | Cinema run 6 + padel run 7 | 0.86 |
 | 2026-12-12 | Cinema run 8 + chalet run 9 | 1.76 |
 | 2026-12-12 | Chalet run 10 + cinema run 11 | 0.86 |
-| | **Total estimated to date** | **≈ 8.9** |
+| 2026-12-12 | Cinema run 12 | 0.54 |
+| | **Total estimated to date** | **≈ 9.4** |
 
 Expected order of magnitude (estimate, to be measured): one cinema request with 2–3 workers × ~20 steps on
 Haiku 5.5 plus Sonnet 5.5 planning/synthesis ≈ 0.2–0.6 SAR.

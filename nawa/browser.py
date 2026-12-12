@@ -15,7 +15,7 @@ from playwright.async_api import Browser, BrowserContext, Frame, Page, async_pla
 
 from .config import settings
 
-SNAPSHOT_JS = (Path(__file__).parent / "snapshot.js").read_text()
+SNAPSHOT_JS = (Path(__file__).parent / "snapshot.js").read_text(encoding="utf-8")
 BUSY_JS = """() => !!document.querySelector('[aria-busy=true]') || Array.from(document.querySelectorAll(
   '[class*=spinner],[class*=loading],[class*=loader],[class*=skeleton],[class*=Spinner],[class*=Loading]')).some(e => {
   const r = e.getBoundingClientRect(); const s = getComputedStyle(e);
@@ -340,6 +340,20 @@ class BrowserSession:
 
     async def select(self, eid: int, option: str) -> str:
         loc = self._locator(eid)
+        if self._elem(eid)["tag"] != "select":
+            # Custom dropdown: open it, then click the visible option with that text.
+            try:
+                await loc.click(timeout=4000)
+                await asyncio.sleep(0.6)
+                page = await self.ensure_page()
+                opt = page.get_by_text(option, exact=True).locator("visible=true").first
+                if not await opt.count():
+                    opt = page.get_by_text(option).locator("visible=true").first
+                await opt.click(timeout=4000)
+                await self.settle(3)
+                return f"Opened custom dropdown [{eid}] and chose \"{option}\"."
+            except Exception as ex:
+                return f"Custom dropdown selection failed on [{eid}]: {str(ex)[:160]}. Try clicking it and then the option."
         try:
             await loc.select_option(label=option, timeout=4000)
         except Exception:
