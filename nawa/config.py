@@ -58,7 +58,7 @@ class Settings:
     default_dialect: str = field(default_factory=lambda: _env("NAWA_DIALECT", "hijazi").lower())
     # Early answer: after this many seconds, answer from the sources that already have verified results, and keep
     # checking the rest in the background. A source whose site does not load is dropped at once.
-    answer_after_s: int = field(default_factory=lambda: int(_env("NAWA_ANSWER_AFTER_S", "25")))
+    answer_after_s: int = field(default_factory=lambda: int(_env("NAWA_ANSWER_AFTER_S", "20")))
     # "api" = model provider's web search tool (reliable, ~0.04 SAR/search); "browser" = DuckDuckGo/Bing in the browser (free, flaky)
     search_mode: str = field(default_factory=lambda: _env("NAWA_SEARCH", "api"))
     web_search_tool: str = field(default_factory=lambda: _env("NAWA_WEB_SEARCH_TOOL", "web_search_20250305"))

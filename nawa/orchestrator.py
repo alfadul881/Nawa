@@ -93,6 +93,9 @@ Rules:
 - Compare the verified options against the request and recommend the best ones (max 5 cards), best first.
 - price: as seen (with currency), or "unknown". If the page printed no currency, say so ("105.00, currency not
   printed, likely SAR"); do not present an assumed currency as seen. verified=true only if the facts on the card come from findings.
+- Findings of kind "secondary" come from a public listing/aggregator because the provider's own site could not be
+  used. Show them, clearly labelled with where they came from (e.g. "من موقع جداول العروض، مو من موقع Scene نفسه"),
+  verified=false on cards, with the provider's booking link when known. Prices/seats from them are not confirmed.
 - If a worker was blocked or failed, say so in ONE short plain line in the customer's language and dialect, e.g.
   "VOX ما رد عليّ، كمّلت من الباقين" / "VOX didn't respond, so I went with the others". Never mention error codes,
   HTTP, timeouts, workers, tools, steps or internal attempts; that is not the same as "no results". If the item is unavailable,
@@ -239,7 +242,8 @@ async def handle_message(run: Run, text: str) -> None:
         jobs = [asyncio.create_task(run_one(w)) for w in workers]
         run.jobs = jobs  # cancelled with the run
         done, pending = await asyncio.wait(jobs, timeout=settings.answer_after_s)
-        if pending and not done:  # nobody finished yet: answer as soon as the first source is done
+        if pending and not done and not any(w.res.findings for w in workers):
+            # Nothing known yet at the deadline: answer as soon as the first source finishes.
             done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
         if pending:
             # Early answer from the sources that finished (and verified findings so far); the rest keep working.

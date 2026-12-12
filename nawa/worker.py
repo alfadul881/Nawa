@@ -303,14 +303,15 @@ class Worker:
             r = await s.goto(self.task.start_url)
             self.log.append(f"goto {self.task.start_url} -> {r}")
             if r.startswith(("SITE UNREACHABLE", "DOMAIN DOES NOT EXIST")) and not self.tx:
-                # Dead source: drop it at once (no model calls) so the answer comes from the sources that respond.
+                # Dead source: drop it at once and switch to a secondary source (showtimes listing / aggregator).
                 d = domain_of(self.task.start_url)
                 self.unreachable[d] = 2
                 self.run.dead_domains = getattr(self.run, "dead_domains", set()) | {d}
                 self.res.domains.append(d)
-                self.res.status = "blocked"
-                self.res.summary = f"{d} did not load ({r.split(':')[0].lower()})."
-                return
+                if not self._to_fallback(d, "did not load"):
+                    self.res.status = "blocked"
+                    self.res.summary = f"{d} did not load ({r.split(':')[0].lower()})."
+                    return
         else:
             q = self.task.search_query or self.task.goal
             self.emit("action", text=f"Searching the web: {q}")
@@ -328,12 +329,14 @@ class Worker:
                 self.log.append(f"(system: you are making progress; step budget extended to {limit})")
             if self.run.cancelled:
                 raise asyncio.CancelledError()
+            if getattr(self, "fallback_until", 0) and step > self.fallback_until:
+                break  # secondary-source budget used up: wrap up with what we have
             self.res.steps = step
             snap = await s.snapshot()
             if snap.url.startswith("http"):
                 self.res.domains.append(domain_of(snap.url))
                 self.loaded_domains.add(domain_of(snap.url))
-            if "access_block" in snap.flags and not self.tx:
+            if "access_block" in snap.flags and not self.tx and domain_of(snap.url) not in getattr(self.run, "dead_domains", set()):
                 # Bot wall / "you have been blocked": give a challenge page a few seconds, then drop the site
                 # deterministically (no model calls, no bypass attempts).
                 await asyncio.sleep(5)
@@ -342,11 +345,12 @@ class Worker:
                     d = domain_of(snap.url)
                     self.run.dead_domains = getattr(self.run, "dead_domains", set()) | {d}
                     self.log.append(f"(system: {d} blocks automated access. It is dropped for this request; do not return to it.)")
-                    if not self.res.findings and step <= 3:
+                    if not self.res.findings and not self._to_fallback(d, "blocks automated access") and step <= 3:
                         self.res.status = "blocked"
                         self.res.summary = f"{d} blocked access (bot protection); not bypassed."
                         return
-                    await s.back()
+                    if not getattr(self, "fallback", False) or self.res.findings:
+                        await s.back()
                     continue
             jpeg = await s.screenshot(marks=self.want_image)
             self.run.screens[self.id] = jpeg
@@ -476,6 +480,22 @@ class Worker:
                 self.saved_files.append(d)
         self.emit("saved", files=list(self.saved_files))
         return f"Saved {img.name} and {txt.name}. Downloads so far: {getattr(self.session, 'downloads', [])}"
+
+    def _to_fallback(self, domain: str, why: str) -> bool:
+        """The official site is unusable: spend a few steps on a secondary source instead of giving up (once)."""
+        if getattr(self, "fallback", False) or self.tx:
+            return False
+        self.fallback = True
+        self.fallback_until = self.res.steps + 8
+        self.res.summary = f"{domain} {why}; used a secondary source."
+        self.emit("action", text=f"{domain} isn't responding, checking a showtimes listing instead")
+        self.log.append(
+            f"(system: the official site {domain} {why}; it is dropped for this request. Fallback (max 8 steps): use "
+            "search_web to find this provider's schedule for the requested city/date on a public showtimes listing or "
+            "aggregator, or the provider's own pages on another official domain. Record facts as kind=secondary with "
+            "details including via=<site>; and booking_link=<official booking URL if known>. Never present them as "
+            "confirmed by the provider's site. Then finish with status=partial.)")
+        return True
 
     def _update_stuck(self, calls):
         sig = ";".join(f"{c.name}{json.dumps(c.input, sort_keys=True)}" for c in calls if c.name not in ("note", "record_finding"))

@@ -375,23 +375,36 @@ def test_saudi_entity_dictionary():
     assert "Riyadh" in names("قراند سينما بالرياض")
 
 
-def test_dead_source_dropped_without_model_calls():
+def test_dead_source_dropped_then_secondary_source():
+    """A source that does not load is dropped at once (never retried) and the worker switches to a secondary source."""
     from nawa.worker import Task, Worker
+    seen = []
 
-    async def no_model(*a, **k):
-        raise AssertionError("a dead source must not cost model calls")
+    async def fake_fb(purpose, model, system, messages, tools, **k):
+        c = messages[0]["content"]
+        prompt = c if isinstance(c, str) else c[0]["text"]
+        seen.append(prompt)
+        u = {"input_tokens": 100, "output_tokens": 10}
+        if len(seen) == 1:
+            assert "Fallback (max 8 steps)" in prompt
+            return LLMResult("", [ToolCall("1", "goto", {"url": "http://127.0.0.1:9/again"})], "tool_use", model, u)
+        assert "already failed or blocked" in prompt  # the dead domain is refused without another network attempt
+        return LLMResult("", [ToolCall("1", "finish", {"status": "partial", "summary": "secondary only", "lessons": []})],
+                         "tool_use", model, u)
 
-    llm.set_fake_provider(no_model)
+    llm.set_fake_provider(fake_fb)
     run = Run("c3", "x")
 
     async def go():
-        r = await Worker(run, Task(title="Dead", goal="x", start_url="http://127.0.0.1:9/"), "w0").run_task()
+        w = Worker(run, Task(title="Dead", goal="x", start_url="http://127.0.0.1:9/"), "w0")
+        r = await w.run_task()
         await hub.close()
         return r
 
     r = asyncio.run(go())
     llm.set_fake_provider(None)
-    assert r.status == "blocked" and r.steps == 0, r
+    assert r.status == "partial" and len(seen) == 2, r
+    assert "127.0.0.1" in run.dead_domains
 
 
 def test_greeting_uses_customer_dialect():
