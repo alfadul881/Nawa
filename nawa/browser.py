@@ -190,8 +190,9 @@ class BrowserHub:
             lat, lon = (float(x) for x in os.environ.get("NAWA_GEO", "21.5433,39.1728").split(","))
             kw = dict(headless=settings.headless, args=["--lang=ar-SA"], locale="ar-SA", timezone_id=settings.timezone,
                       viewport={"width": 1366, "height": 900}, geolocation={"latitude": lat, "longitude": lon},
-                      permissions=["geolocation"], accept_downloads=True,
-                      extra_http_headers={"Accept-Language": "ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7"})
+                      permissions=["geolocation"], accept_downloads=True)
+            # No forced Accept-Language header: locale already sets the browser's own, and a forced header also
+            # overrides sites' API calls (Muvi rejected them: "accept-language must be a valid enum value").
             path = settings.chrome_path or (
                 os.path.exists("/usr/bin/google-chrome") and settings.browser_channel != "chrome" and "/usr/bin/google-chrome") or None
             if path:
@@ -211,8 +212,7 @@ class BrowserHub:
     async def alt_session(self, route: str) -> "BrowserSession | None":
         """An isolated session on an alternative route (see ALT_ROUTES), or None if that route is not installed."""
         self._pw = self._pw or await async_playwright().start()
-        common = dict(locale="ar-SA", timezone_id=settings.timezone, accept_downloads=True,
-                      extra_http_headers={"Accept-Language": "ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7"})
+        common = dict(locale="ar-SA", timezone_id=settings.timezone, accept_downloads=True)
         try:
             if route == "firefox":
                 fx = getattr(self, "_firefox", None)

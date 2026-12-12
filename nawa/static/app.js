@@ -124,7 +124,7 @@ function follow(runId, replay = false) {
         const a = document.createElement('a'); a.href = `/api/runs/${runId}/diagnostics`; a.target = '_blank'; a.textContent = 'diagnostics'; d.appendChild(a);
         chat.appendChild(d); scroll(); break; }
       case 'done': es.close(); clearInterval(clock);
-        $('.status', box).textContent = 'Done · ' + $('.clock', box).textContent; $('.thumb', box).hidden = true;
+        $('.status', box).textContent = 'Done · ' + Math.round(ev.t || 0) + 's'; $('.thumb', box).hidden = true;
         $('.open-live', box).hidden = true; $('.clock', box).hidden = true;
         if (live.runId === runId) { live.runId = null; live.status = 'Finished'; liveRender(); }
         finish(); break;
