@@ -85,6 +85,15 @@ Runs happen on the founder's PC (the dev sandbox cannot reach consumer sites). R
   The Muvi worker hit the step limit and lost its summary. The click-loop refusal fired, and no transient VOX lessons
   remain.
 
+### Cinema run 18: commit 8f71e5a. **Seats + total verified by the deterministic check; release incomplete**
+Empire Al Andalus Mall, Thu 17 Dec 6:00 PM 2D: `check_seats_total` selected E8–E10 (verified by re-reading the map)
+and read "Ticket 3 X 35.00 (PRIME)", Sub Total 105.00, "Incl. Tax & Fees 27.39", Grand Total 105.00. Its first call
+lost the clicks made right after the rating modal closed (nothing selected, honestly reported). After the second
+call, E8 stayed selected. VOX was blocked (HTTP2), and Muvi shows the film as advance booking with no Jeddah times.
+Verified BOGO bank offers apply to VOX (Riyad Bank, Al Rajhi, BSF) and Muvi (Al Rajhi), not Empire. 285 s,
+1.05 SAR. No purchase, and authorize was never called. **Fix:** retry only the missing seats, release until clear,
+and report the fees as included in the total.
+
 ### Cinema runs 16–17: commit d62c0c1. **Partial: seat map reached fast, total not read**
 The stored deep links worked. The Empire worker reached the seat map about 20 s into each run and found adjacent
 blocks E8–E10 both times. A PG15 age-rating modal covered the seat map, and closing it shifted the element ids. The
@@ -181,7 +190,8 @@ repeated wait/look; lessons tagged with their domain (no more `chromewebdata`); 
 | 2026-12-12 | Cinema run 14 | 0.77 |
 | 2026-12-12 | Cinema run 15 | 0.82 |
 | 2026-12-12 | Cinema runs 16–17 | 1.35 |
-| | **Total estimated to date** | **≈ 13.1** |
+| 2026-12-12 | Cinema run 18 | 1.05 |
+| | **Total estimated to date** | **≈ 14.1** |
 
 Expected order of magnitude (estimate, to be measured): one cinema request with 2–3 workers × ~20 steps on
 Haiku 5.5 plus Sonnet 5.5 planning/synthesis ≈ 0.2–0.6 SAR.
