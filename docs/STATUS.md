@@ -65,6 +65,21 @@ Runs happen on the founder's PC (the dev sandbox cannot reach consumer sites). R
   19:30 and 22:45. No retractions, workers stayed in scope, skipped actions fell 22 → 10. VOX blocked; Muvi shows no
   Thursday sessions (possibly not yet scheduled). Seats/total still not verified (Empire city picker loop ate the steps).
 
+### Cinema run 8 and chalet run 9 (native Chrome): 2026-12-12, commit dc784e5
+* Cinema run 8 (203 s, 0.77 SAR): Empire Al Andalus seat map reached again (Thu 17 Dec, 18:00 2D, Screen 5, "35" per
+  seat, currency/fees unconfirmed). Adjacent seats still **not verified** (seat colours). New offer: Al Rajhi × VOX
+  BOGO (Black/Infinite/Signature). Offered to proceed to seat selection on authorization.
+* **Chalet run 9 (251 s, 0.99 SAR): partial.** Dates not given, so it assumed Fri 18 to Sun 20 Dec and said so. It found
+  Booking.com, Gathern and Airbnb by itself. Real bookable options for 5 adults + 3 children: Rabie Al Shafa Holiday
+  Homes (3BR, ≈ SAR 1,668 total, 9.6/10), Villa 109 Al Shafa (SAR 2,298 incl. tax), and two Airbnb listings
+  (SR 1,035 and SR 1,600 incl. fees). Courtyard and mountain view were **not confirmed**, there were no photos, the
+  Airbnb links were duplicated, and the Gathern filters failed.
+
+Fixes after runs 8–9: transient-lesson filter fixed (HTTP2/ERR_ codes previously slipped through the word boundary);
+same control clicked more than 4 times is refused with alternatives; `get_images` tool and photo capture for
+properties/venues; requirements checked in amenities/description/photos; direct search-URL fallback for broken
+filters; escalation window 3 steps.
+
 Fixes after run 6–7: more transient patterns purged (HTTP2/ERR_/fallback/"no sessions"), lessons for never-loaded
 domains purged, stricter de-dup (overlap ≥ 60%) and max 8 lessons per domain, startup de-dup; productive workers get
 up to 15 extra steps; repeated-click detector suggests URL/search/keyboard alternatives; placeholder URLs replaced.
@@ -97,7 +112,8 @@ repeated wait/look; lessons tagged with their domain (no more `chromewebdata`); 
 | 2026-12-12 | Cinema run 3 (native Chrome) | 1.39 |
 | 2026-12-12 | Cinema runs 4–5 (native Chrome) | 1.58 |
 | 2026-12-12 | Cinema run 6 + padel run 7 | 0.86 |
-| | **Total estimated to date** | **≈ 6.3** |
+| 2026-12-12 | Cinema run 8 + chalet run 9 | 1.76 |
+| | **Total estimated to date** | **≈ 8.0** |
 
 Expected order of magnitude (estimate, to be measured): one cinema request with 2–3 workers × ~20 steps on
 Haiku 5.5 plus Sonnet 5.5 planning/synthesis ≈ 0.2–0.6 SAR.

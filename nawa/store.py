@@ -147,9 +147,10 @@ class Store:
 
     # Lessons are procedural knowledge only. Transient states (blocked, unreachable, no results) must not become
     # "knowledge": in run 5 such a lesson made a worker discard showtimes it had read on the official page.
-    TRANSIENT = re.compile(r"\b(unreachable|blocked|block|captcha|denied|error|not verified|unverified|cannot be reached|"
-                           r"don'?t retry|do not retry|failed|no results|not available|unavailable|snippet|http2|err_[a-z_]+|net::|"
-                           r"fall ?back|no sessions|no showtimes|empty (list|panel)|means no)\b", re.I)
+    TRANSIENT = re.compile(
+        r"\b(unreachable|blocked|block|captcha|denied|error|not verified|unverified|cannot be reached|don'?t retry|"
+        r"do not retry|failed|no results|not available|unavailable|snippet|fall ?back|no sessions|no showtimes|"
+        r"empty (list|panel)|means no|reachability|protocol)\b|http2|err_\w+|net::", re.I)
     MAX_LESSONS_PER_DOMAIN = 8
 
     @staticmethod

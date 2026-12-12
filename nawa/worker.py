@@ -48,6 +48,9 @@ How you work:
 - Before following booking/checkout links, record everything visible on listing pages (times, halls, formats, prices):
   booking flows are often protected and may cut the session off.
 - Verify the city/branch location from the page itself before attributing a venue to a city.
+- Check requirements (e.g. private courtyard, view, indoor) in amenity lists, descriptions and photos, not just titles;
+  for properties and venues record a photo URL (get_images) in image_url and the item's own page URL in url.
+- Filters that don't apply after two tries: build the search URL directly (many sites accept query parameters).
 - If several options exist, cover the most relevant ones; partial verified results are valuable - record them early.
 
 Hard limits (security and authorization):
@@ -89,6 +92,7 @@ TOOLS = [
     _tool("switch_tab", "Switch to tab index.", {"index": {"type": "integer"}}),
     _tool("wait", "Wait for loading content (seconds).", {"seconds": {"type": "number"}}),
     _tool("find_text", "Search the full page (all elements and text) for a word; returns matching ids and text snippets.", {"query": {"type": "string"}}),
+    _tool("get_images", "List the main images on the page (photos of properties, venues, posters) with their URLs.", {}),
     _tool("look", "Get a screenshot of the viewport with element ids overlaid, for visual understanding.", {}),
     _tool("note", "Save a short working note for yourself (plans, what you tried).", {"text": {"type": "string"}}),
     _tool("record_finding", "Record one verified fact for the customer.", {
@@ -315,7 +319,7 @@ class Worker:
         if self.fail_streak >= 2 or repeats:
             self.escalations += 1
             # Escalate: stronger model for the next 4 steps plus a screenshot.
-            self.escalate_until = self.res.steps + 4
+            self.escalate_until = self.res.steps + 3
             self.want_image = True
             self.log.append("(system: you seem stuck - a screenshot is attached; try a different approach)")
             self.emit("action", text="Looking more carefully at the page (escalated reasoning)")
@@ -384,6 +388,9 @@ class Worker:
                 label = next((e["label"] for e in snap.elements if e["id"] == a["id"]), "")
                 self.click_counts = getattr(self, "click_counts", {})
                 self.click_counts[label] = self.click_counts.get(label, 0) + 1
+                if label and self.click_counts[label] > 4:
+                    return (f"REFUSED: you already clicked “{label[:40]}” {self.click_counts[label] - 1} times without the "
+                            "result you wanted. Use a different approach (direct URL, search, keyboard, another control).")
                 if label and self.click_counts[label] == 3:
                     self.log.append(f"(system: you have clicked “{label[:40]}” 3 times. This control is not working the way you "
                                     "expect. Try another way: a direct URL for the city/cinema/date, the site's search, typing "
@@ -410,6 +417,11 @@ class Worker:
                 out = await s.wait(float(a.get("seconds", 2)))
             elif name == "find_text":
                 out = snap.find(a["query"])
+            elif name == "get_images":
+                imgs = await s.ensure_page()
+                data = await imgs.evaluate("""() => Array.from(document.images).filter(i => i.naturalWidth >= 300 &&
+                    i.getBoundingClientRect().width >= 150).slice(0, 12).map(i => ({src: i.currentSrc || i.src, alt: (i.alt || '').slice(0, 80)}))""")
+                out = json.dumps(data, ensure_ascii=False) if data else "No large images found."
             elif name == "look":
                 self.want_image = True
                 out = "Screenshot will be attached to your next turn."
