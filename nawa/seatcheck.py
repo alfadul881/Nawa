@@ -23,6 +23,8 @@ DISMISS_JS = r"""() => {
 
 PRICE_RE = re.compile(r"(total|sub ?total|grand|fee|fees|tax|vat|service|booking|ticket|price|sar|ر\.س|ريال|الإجمالي|المجموع|رسوم|ضريبة|السعر)", re.I)
 
+INCL_RE = re.compile(r"(incl\.?|including|inclusive|شامل)\s*(of\s*)?(the\s*)?(tax|vat|fees|الضريبة|ضريبة|الرسوم)", re.I)
+
 
 async def _map(page, need: int = 1) -> dict:
     for _ in range(4):
@@ -63,28 +65,51 @@ async def check_seats_total(page, seats: list[str], settle) -> dict:
     if bad:
         return {**report, "ok": False, "error": f"not available: {bad}", "rows": d.get("rows", [])[:12]}
     before_price = await _price_lines(page)
-    for x in seats:
-        cx, cy = idx[x][0], idx[x][1]
-        await page.mouse.click(cx, cy)
-        await asyncio.sleep(0.7)
-        closed = await page.evaluate(DISMISS_JS)  # some sites pop a ticket-type dialog per seat
-        if closed:
-            report.setdefault("dismissed_overlays", []).append(closed)
-    await settle(3)
+
+    async def click_seats(names, index):
+        for x in names:
+            if x in index:
+                await page.mouse.click(index[x][0], index[x][1])
+                await asyncio.sleep(0.7)
+                closed = await page.evaluate(DISMISS_JS)  # some sites pop a ticket-type dialog per seat
+                if closed:
+                    report.setdefault("dismissed_overlays", []).append(closed)
+
+    # Select. Clicks right after an overlay closes can be lost, so re-read and retry only the seats still missing.
+    cur = idx
+    for attempt in range(3):
+        sel_now = set((await _map(page, 1)).get("selected", [])) if attempt else set()
+        todo = [x for x in seats if x not in sel_now]
+        if not todo:
+            break
+        if attempt:
+            report["select_retries"] = attempt
+        await click_seats(todo, cur)
+        await settle(3)
+        d2 = await _map(page, 1)
+        cur = d2.get("index") or cur
+        if set(seats) <= set(d2.get("selected", [])):
+            break
     d2 = await _map(page, 1)
     report["selected_after_click"] = d2.get("selected", [])
     report["selection_verified"] = sorted(report["selected_after_click"]) == sorted(seats)
     report["price_summary_before"] = before_price
     report["price_summary"] = await _price_lines(page)
-    # Release: click the same seats again, then verify nothing is selected.
-    idx2 = d2.get("index") or idx
-    for x in report["selected_after_click"]:
-        if x in idx2:
-            await page.mouse.click(idx2[x][0], idx2[x][1])
-            await asyncio.sleep(0.6)
-    await settle(2)
+    report["fees_included"] = any(INCL_RE.search(l) for l in report["price_summary"]) or None
+    # Release: click our seats that are still selected, re-read, repeat until none of them stays selected.
+    cur = d2.get("index") or cur
+    left = [x for x in report["selected_after_click"] if x in seats]
+    for attempt in range(4):
+        if not left:
+            break
+        await click_seats(left, cur)
+        await settle(2)
+        d3 = await _map(page, 1)
+        cur = d3.get("index") or cur
+        left = [x for x in d3.get("selected", []) if x in seats]
+        report["release_rounds"] = attempt + 1
     d3 = await _map(page, 1)
     report["selected_after_release"] = d3.get("selected", [])
-    report["released"] = not report["selected_after_release"]
+    report["released"] = not [x for x in report["selected_after_release"] if x in seats]
     report["ok"] = report["selection_verified"]
     return report

@@ -222,3 +222,4 @@ def test_check_seats_total(site_url):
     assert rep["selection_verified"], rep
     assert any("135" in l for l in rep["price_summary"]), rep
     assert rep["released"], rep
+    assert rep.get("select_retries") and rep.get("release_rounds", 0) >= 2, rep

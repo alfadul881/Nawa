@@ -41,8 +41,10 @@ How you work:
   numbers, zone/price tier) as a seats finding, then click those seat ids to read the total.
 - Total price: call check_seats_total(seats=[...]) with the recommended seats (row+number, e.g. "E8"). It selects them,
   verifies the selection, reads the price summary and releases them. Record subtotal, fee/VAT lines and grand total
-  exactly as in price_summary, whether fees are included, and the currency (or that none is printed). Only report a
-  total if selection_verified is true. Never press proceed/pay/checkout.
+  exactly as in price_summary, and the currency (or that none is printed). A line like "Incl. Tax & Fees X" means X is
+  already inside the grand total (fees_included=true): say so plainly, it is not ambiguous. Only report a total if
+  selection_verified is true. If released is false, record which seats stayed selected in your summary; do not
+  call check_seats_total again for the same seats just to release them. Never press proceed/pay/checkout.
 - Use look when the snapshot is not enough (seat maps, canvas, icons-only controls). Its image shows red id labels.
 - Record each verified fact with record_finding AS SOON AS you see it (screening time, price, hall/format, seat
   availability, discount terms...). Include the exact evidence text. Never invent or estimate a value as verified.
