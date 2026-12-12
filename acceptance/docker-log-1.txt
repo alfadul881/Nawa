@@ -1,0 +1,19 @@
+nawa-1  | INFO:     Started server process [1]
+nawa-1  | INFO:     Waiting for application startup.
+nawa-1  | INFO:     Application startup complete.
+nawa-1  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+nawa-1  | INFO:     172.21.0.1:38214 - "GET /api/health HTTP/1.1" 200 OK
+nawa-1  | INFO:     172.21.0.1:59482 - "POST /api/chat HTTP/1.1" 200 OK
+nawa-1  | INFO:     172.21.0.1:59484 - "GET /api/runs/4cd8a43abd96/diagnostics HTTP/1.1" 200 OK
+nawa-1  | INFO:     172.21.0.1:41374 - "GET /api/runs/4cd8a43abd96/diagnostics HTTP/1.1" 200 OK
+nawa-1  | INFO:     172.21.0.1:39132 - "GET /api/runs/4cd8a43abd96/diagnostics HTTP/1.1" 200 OK
+nawa-1  | INFO:     172.21.0.1:43616 - "GET /api/runs/4cd8a43abd96/diagnostics HTTP/1.1" 200 OK
+nawa-1  | INFO:     172.21.0.1:39096 - "GET /api/runs/4cd8a43abd96/diagnostics HTTP/1.1" 200 OK
+nawa-1  | INFO:     172.21.0.1:41916 - "GET /api/runs/4cd8a43abd96/diagnostics HTTP/1.1" 200 OK
+nawa-1  | INFO:     172.21.0.1:59694 - "GET /api/runs/4cd8a43abd96/diagnostics HTTP/1.1" 200 OK
+nawa-1  | INFO:     172.21.0.1:58024 - "GET /api/runs/4cd8a43abd96/diagnostics HTTP/1.1" 200 OK
+nawa-1  | INFO:     172.21.0.1:46122 - "GET /api/runs/4cd8a43abd96/diagnostics HTTP/1.1" 200 OK
+nawa-1  | INFO:     172.21.0.1:40128 - "GET /api/runs/4cd8a43abd96/diagnostics HTTP/1.1" 200 OK
+nawa-1  | INFO:     172.21.0.1:40144 - "GET /api/runs/4cd8a43abd96/diagnostics HTTP/1.1" 200 OK
+nawa-1  | INFO:     172.21.0.1:40152 - "GET /api/costs HTTP/1.1" 200 OK
+nawa-1  | INFO:     172.21.0.1:40162 - "GET /api/knowledge HTTP/1.1" 200 OK
