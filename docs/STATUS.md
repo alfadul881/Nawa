@@ -27,7 +27,7 @@ Not yet implemented. Code existing ≠ capability working.
 
 Runs happen on the founder's PC (the dev sandbox cannot reach consumer sites). Raw diagnostics live in `acceptance/`.
 
-### Cinema run 1: 2026-12-12, commit 5b1c (first version). **Failed** acceptance (honest result, no fabrication)
+### Cinema run 1: 2026-12-12, commit 95a2404. **Failed** acceptance (honest result, no fabrication)
 * Planner: date resolved correctly (Thu 2026-12-17, ≥18:00), 4 tasks (VOX, Muvi, other cinemas, bank offers).
 * VOX: **blocked**. Every load returned `net::ERR_HTTP2_PROTOCOL_ERROR` (headless Chromium rejected).
 * Muvi: partial. Reached the Jeddah branch list, but ran out of steps before showtimes (slow site, repeated clicks).
