@@ -83,7 +83,8 @@ Rules:
   kind "correction" with its own evidence overrides it. A "seats_total" finding (machine_verified) is the strongest
   evidence: those seats and that total were selected and read on the live page. Never call them unverified. Never invent prices, times, seats, discounts or availability.
 - Compare the verified options against the request and recommend the best ones (max 5 cards), best first.
-- price: as seen (with currency), or "unknown". verified=true only if the facts on the card come from findings.
+- price: as seen (with currency), or "unknown". If the page printed no currency, say so ("105.00, currency not
+  printed, likely SAR"); do not present an assumed currency as seen. verified=true only if the facts on the card come from findings.
 - If a worker was blocked or failed, say so plainly (that is not the same as "no results"). If the item is unavailable,
   show that the search actually happened (which sites were checked) and offer verified alternatives.
 - unknowns: material things you could not verify (e.g. adjacent seats require login, bank discount terms).

@@ -85,6 +85,13 @@ Runs happen on the founder's PC (the dev sandbox cannot reach consumer sites). R
   The Muvi worker hit the step limit and lost its summary. The click-loop refusal fired, and no transient VOX lessons
   remain.
 
+### Cinema run 22: commit 1b9d7ef. **Passed (cheapest run: 184 s, 0.40 SAR)**
+Empire Al Andalus, Thu 17 Dec 8:45 PM 2D: D2–D4 were selected and verified (the DOM fallback was used because
+`div.fixed.inset-0` covered the seats). The total was 105.00 with fees included. The seats were released in one round.
+The automatic seats_total finding was recorded, and the answer states it as verified. The Empire worker took 3 steps
+and cost 0.013 SAR. Minor issues: the answer printed "SAR" although the page shows no currency, and other sessions in
+the time window were not listed. Both are addressed in the prompts after run 22.
+
 ### Cinema run 21: commit 4fa7ace. **Passed: 3 adjacent seats + total verified live, seats released**
 Empire Al Andalus Mall, Thu 17 Dec. 6:00 PM: E8–E10. The seats were covered by a leftover dialog layer
 (`div#radix-…`), so the DOM-click fallback was used. 8:45 PM: D2–D4, with no overlay. In both checks the seats were
@@ -219,7 +226,8 @@ repeated wait/look; lessons tagged with their domain (no more `chromewebdata`); 
 | 2026-12-12 | Cinema run 19 | 0.60 |
 | 2026-12-12 | Cinema run 20 | 0.78 |
 | 2026-12-12 | Cinema run 21 | 0.89 |
-| | **Total estimated to date** | **≈ 16.4** |
+| 2026-12-12 | Cinema run 22 | 0.40 |
+| | **Total estimated to date** | **≈ 16.8** |
 
 Expected order of magnitude (estimate, to be measured): one cinema request with 2–3 workers × ~20 steps on
 Haiku 5.5 plus Sonnet 5.5 planning/synthesis ≈ 0.2–0.6 SAR.
