@@ -21,6 +21,26 @@ DISMISS_JS = r"""() => {
   return '';
 }"""
 
+HIT_JS = r"""([x, y, label]) => {
+  // Is the seat itself (or something inside it) the top element at its centre? If not, say what covers it.
+  const seat = document.querySelector(`[data-nawa-seat="${CSS.escape(label)}"]`);
+  const top = document.elementFromPoint(x, y);
+  if (!seat) return { hit: false, cover: 'seat element not found' };
+  if (top && (top === seat || seat.contains(top) || top.contains(seat))) return { hit: true };
+  const d = (e) => e ? (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (typeof e.className === 'string' && e.className ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '')) : 'nothing';
+  return { hit: false, cover: d(top) };
+}"""
+
+DOM_CLICK_JS = r"""(label) => {
+  // Fallback when a transparent layer intercepts real pointer clicks: dispatch the click sequence on the seat itself.
+  const el = document.querySelector(`[data-nawa-seat="${CSS.escape(label)}"]`);
+  if (!el) return false;
+  const r = el.getBoundingClientRect(), o = { bubbles: true, cancelable: true, view: window, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
+  for (const t of ['pointerdown', 'mousedown', 'pointerup', 'mouseup']) el.dispatchEvent(new (t.startsWith('pointer') ? PointerEvent : MouseEvent)(t, o));
+  el.click();
+  return true;
+}"""
+
 PRICE_RE = re.compile(r"(total|sub ?total|grand|fee|fees|tax|vat|service|booking|ticket|price|sar|ر\.س|ريال|الإجمالي|المجموع|رسوم|ضريبة|السعر)", re.I)
 
 INCL_RE = re.compile(r"(incl\.?|including|inclusive|شامل)\s*(of\s*)?(the\s*)?(tax|vat|fees|الضريبة|ضريبة|الرسوم)", re.I)
@@ -75,9 +95,20 @@ async def check_seats_total(page, seats: list[str], settle) -> dict:
         return {**report, "ok": False, "error": f"not available: {bad}", "rows": d.get("rows", [])[:12]}
     before_price = await _price_lines(page)
 
-    async def click_seats(names, index):
+    async def click_seats(names, index, force_dom=False):
         for x in names:
             if x in index:
+                hit = {"hit": False, "cover": "real clicks did not register"} if force_dom else await page.evaluate(HIT_JS, [index[x][0], index[x][1], x])
+                if not hit.get("hit") and not force_dom:
+                    await page.keyboard.press("Escape")
+                    await asyncio.sleep(0.4)
+                    hit = await page.evaluate(HIT_JS, [index[x][0], index[x][1], x])
+                if not hit.get("hit"):
+                    report.setdefault("covered", {})[x] = hit.get("cover")
+                    await page.evaluate(DOM_CLICK_JS, x)
+                    report["dom_click_fallback"] = True
+                    await asyncio.sleep(0.7)
+                    continue
                 await page.mouse.click(index[x][0], index[x][1])
                 await _away(page)
                 await asyncio.sleep(0.7)
@@ -94,7 +125,7 @@ async def check_seats_total(page, seats: list[str], settle) -> dict:
             break
         if attempt:
             report["select_retries"] = attempt
-        await click_seats(todo, cur)
+        await click_seats(todo, cur, force_dom=attempt >= 2)
         await settle(3)
         d2 = await _map(page, 1)
         cur = d2.get("index") or cur
@@ -105,7 +136,7 @@ async def check_seats_total(page, seats: list[str], settle) -> dict:
     report["selection_verified"] = sorted(report["selected_after_click"]) == sorted(seats)
     report["price_summary_before"] = before_price
     report["price_summary"] = await _price_lines(page)
-    report["fees_included"] = any(INCL_RE.search(l) for l in report["price_summary"]) or None
+    report["fees_included"] = (any(INCL_RE.search(l) for l in report["price_summary"]) or None) if report["selection_verified"] else None
     # Release: click our seats that are still selected, re-read, repeat until none of them stays selected.
     cur = d2.get("index") or cur
     left = [x for x in report["selected_after_click"] if x in seats]

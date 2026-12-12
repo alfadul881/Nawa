@@ -223,3 +223,26 @@ def test_check_seats_total(site_url):
     assert any("135" in l for l in rep["price_summary"]), rep
     assert rep["released"], rep
     assert rep.get("select_retries") and rep.get("release_rounds", 0) >= 2, rep
+
+
+def test_check_seats_total_through_invisible_layer(site_url):
+    """Run 20: after the rating modal closed, an invisible layer kept catching real clicks."""
+    from nawa.seatcheck import check_seats_total
+
+    async def go():
+        s = await hub.session()
+        await s.goto(site_url + "?backdrop=1")
+        p = await s.ensure_page()
+        await p.evaluate("seats('19:30', 65)")
+        await asyncio.sleep(0.3)
+        rep = await check_seats_total(p, ["F4", "F5"], s.settle)
+        await s.close()
+        await hub.close()
+        return rep
+
+    rep = asyncio.run(go())
+    assert rep.get("covered") and rep.get("dom_click_fallback"), rep
+    assert rep["selection_verified"], rep
+    assert any("135" in l for l in rep["price_summary"]), rep
+    assert rep["fees_included"] is None, rep
+    assert rep["released"] and not rep["selected_after_release"], rep

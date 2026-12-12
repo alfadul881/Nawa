@@ -18,6 +18,6 @@ function seats(h,p){const s=document.getElementById('seats');s.innerHTML='<h3>Se
  s.appendChild(e);}
  const tot=document.createElement('div');tot.id='tot';tot.textContent='Grand Total SAR 0';s.appendChild(tot);
  const m=document.createElement('div');m.setAttribute('role','dialog');m.style.cssText='position:fixed;inset:0;background:#0008;display:flex;align-items:center;justify-content:center';
- m.innerHTML='<div style="background:#fff;padding:20px">Rated PG15 <button onclick="blockUntil=Date.now()+1500;this.closest(\'[role=dialog]\').remove()">Close</button></div>';document.body.appendChild(m);
+ m.innerHTML='<div style="background:#fff;padding:20px">Rated PG15 <button onclick="blockUntil=Date.now()+1500;const d=this.closest(\'[role=dialog]\');if(location.search.includes(\'backdrop\')){d.innerHTML=\'\';d.style.background=\'transparent\';d.removeAttribute(\'role\');}else d.remove()">Close</button></div>';document.body.appendChild(m);
  document.getElementById('sum').textContent='Ticket SAR '+p+' + booking fee SAR 5. Bank offer: 20% off with AlRajhi cards on Thursdays.';}
 </script></body></html>

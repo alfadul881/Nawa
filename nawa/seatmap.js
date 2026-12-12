@@ -151,7 +151,7 @@
     signatures: Object.entries(sigs).map(([k, n]) => `${sigMeaning[k]}: ${n} seats [${k}]`),
     rows: summary,
     selected: rows.flatMap((R) => R.seats.filter((c) => c.state === 'selected').map((c) => `${R.label || '?'}${c.t || '?'}`)),
-    index: args.index ? Object.fromEntries(rows.flatMap((R) => R.seats.map((c) => [`${R.label || '?'}${c.t || '?'}`,
+    index: args.index ? Object.fromEntries(rows.flatMap((R) => R.seats.map((c) => { c.el.setAttribute('data-nawa-seat', `${R.label || '?'}${c.t || '?'}`); return c; }).map((c) => [`${R.label || '?'}${c.t || '?'}`,
       [Math.round(c.r.left + c.r.width / 2), Math.round(c.r.top + c.r.height / 2), c.state]]))) : undefined,
     blocks: blocks.slice(0, 30),
     note: 'Row listing left-to-right as displayed. x = unavailable, * = selected, ? = state unknown (check with look).',

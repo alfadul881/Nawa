@@ -38,12 +38,13 @@ How you work:
 - If the page STATUS is LOADING, wait. If an element is missing, use find_text, scroll, or look (screenshot).
 - Seat maps: call read_seat_map(need=<number of seats>). Its result is AUTHORITATIVE: it maps seat colours to the
   page legend deterministically. Do not second-guess it from screenshots. Record the recommended block (row, seat
-  numbers, zone/price tier) as a seats finding, then click those seat ids to read the total.
+  numbers, zone/price tier) as a seats finding, then call check_seats_total (it finds seats by label, not by id).
 - Total price: call check_seats_total(seats=[...]) with the recommended seats (row+number, e.g. "E8"). It selects them,
   verifies the selection, reads the price summary and releases them. Record subtotal, fee/VAT lines and grand total
   exactly as in price_summary, and the currency (or that none is printed). A line like "Incl. Tax & Fees X" means X is
   already inside the grand total (fees_included=true): say so plainly, it is not ambiguous. Only report a total if
-  selection_verified is true. If released is false, record which seats stayed selected in your summary; do not
+  selection_verified is true. If selection_verified is false, do not click seats or coordinates yourself: report the
+  check output (covered, retries) as the blocker. If released is false, record which seats stayed selected in your summary; do not
   call check_seats_total again for the same seats just to release them. Never press proceed/pay/checkout.
 - Use look when the snapshot is not enough (seat maps, canvas, icons-only controls). Its image shows red id labels.
 - Record each verified fact with record_finding AS SOON AS you see it (screening time, price, hall/format, seat
