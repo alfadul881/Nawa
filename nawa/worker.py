@@ -734,8 +734,16 @@ class Worker:
         if stored is not None:
             cache[key] = stored
             return stored
+        # Near-duplicate of a query already searched in this request (same words, re-ordered or one word added):
+        # reuse those results instead of paying for another search.
+        words = set(re.findall(r"\w+", key)) - {"the", "in", "for", "of", "and", "a"}
+        for prev, res in cache.items():
+            pw = set(re.findall(r"\w+", prev)) - {"the", "in", "for", "of", "and", "a"}
+            if words and pw and len(words & pw) / len(words | pw) >= 0.6:
+                return res
         self.searches = getattr(self, "searches", 0) + 1
-        if self.searches > 3:
+        cap = 2 if getattr(self, "fallback", False) else 3
+        if self.searches > cap:
             return [{"title": "Search limit reached for this task", "url": "", "snippet": "Use the sites you already found."}]
         results: list[dict] = []
         if settings.search_mode == "api":
