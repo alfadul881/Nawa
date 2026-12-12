@@ -93,8 +93,13 @@ unreachable or does not exist, do not retry it more than once: use search_web to
 alternative source."""
 
 
+# The API accepts at most 20 strict tools per request. Strict schemas matter where a malformed call is costly
+# (navigation, findings, seats, takeover); simple utility tools run non-strict so checkout (23 tools) fits.
+NON_STRICT = {"look", "wait", "note", "get_images", "back", "switch_tab", "press_key", "scroll", "find_text"}
+
+
 def _tool(name: str, desc: str, props: dict, required: list[str] | None = None) -> dict:
-    return {"name": name, "description": desc, "strict": True, "input_schema": {
+    return {"name": name, "description": desc, "strict": name not in NON_STRICT, "input_schema": {
         "type": "object", "properties": props, "required": required if required is not None else list(props),
         "additionalProperties": False}}
 

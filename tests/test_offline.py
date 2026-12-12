@@ -434,3 +434,9 @@ def test_choose_city_in_location_modal(site_url):
     rep, text = asyncio.run(go())
     assert [x["action"] for x in rep["steps"]][:2] == ["agreed", "chose"], rep
     assert "Jeddah" in rep["chosen"] and "20:45" in text, (rep, text)
+
+
+def test_tool_lists_fit_api_strict_limit():
+    from nawa.worker import TOOLS, TX_TOOLS
+    for tools in (TOOLS, TOOLS + TX_TOOLS):
+        assert sum(1 for t in tools if t.get("strict")) <= 20, len(tools)

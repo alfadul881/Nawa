@@ -400,6 +400,10 @@ async def handle_authorized(run: Run, option: dict, request_text: str) -> None:
         elif failed:
             msg = "The payment didn't go through: " + failed[-1]["summary"][:300] + ". Nothing was confirmed by the site."
             status = "payment_failed"
+        elif not r.findings and r.steps <= 1 and not any(e["type"] == "takeover" for e in run.events):
+            msg = ("Something went wrong on my side before I touched the booking: nothing was selected, held or "
+                   "charged. You can authorize again.")
+            status = "failed"
         else:
             msg = ("I couldn't confirm a booking. " + (r.summary[:400] if r.summary else "") +
                    " If you paid, check your email or the site's bookings page; I saw no confirmation.")
