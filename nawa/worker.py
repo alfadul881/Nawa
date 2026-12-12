@@ -50,6 +50,8 @@ How you work:
 - Verify the city/branch location from the page itself before attributing a venue to a city.
 - Check requirements (e.g. private courtyard, view, indoor) in amenity lists, descriptions and photos, not just titles;
   for properties and venues record a photo URL (get_images) in image_url and the item's own page URL in url.
+- If date indicators on a page disagree (header vs selected tab), check the selected control's state, the URL and the
+  listed times, record the discrepancy in details, and keep going rather than stopping.
 - Filters that don't apply after two tries: build the search URL directly (many sites accept query parameters).
 - If several options exist, cover the most relevant ones; partial verified results are valuable - record them early.
 
@@ -297,8 +299,26 @@ class Worker:
             self._update_stuck(res.tool_calls)
             if finished:
                 return
-        self.res.status = "partial" if self.res.findings else "failed"
-        self.res.summary = self.res.summary or "Step limit reached before finishing."
+        # Out of steps: one final, cheap turn that can only record and finish, so the learning isn't lost.
+        snap = await s.snapshot()
+        prompt = ("STEP LIMIT REACHED. Do not browse further. Record any verified facts not yet recorded, then call finish "
+                  "with an honest status, a summary of what you verified and what you tried, and procedural lessons.\n\n" +
+                  self._prompt(snap, step))
+        try:
+            res = await complete(run_id=self.run.id, purpose="worker_wrapup", model=settings.model_worker, system=WORKER_SYSTEM,
+                                 messages=[{"role": "user", "content": prompt}],
+                                 tools=[t for t in TOOLS if t["name"] in ("record_finding", "finish", "note")],
+                                 effort="low", max_tokens=3000)
+            self.res.cost_sar += res.cost_sar
+            for call in res.tool_calls:
+                await self._execute(call.name, call.input, snap)
+        except (BudgetExceeded, LLMUnavailable):
+            raise
+        except Exception as e:
+            log.warning("wrap-up failed: %s", e)
+        if not self.res.summary:
+            self.res.status = "partial" if self.res.findings else "failed"
+            self.res.summary = "Step limit reached. Notes: " + " | ".join(self.notes[-5:])
 
     def _update_stuck(self, calls):
         sig = ";".join(f"{c.name}{json.dumps(c.input, sort_keys=True)}" for c in calls if c.name not in ("note", "record_finding"))
@@ -419,8 +439,22 @@ class Worker:
                 out = snap.find(a["query"])
             elif name == "get_images":
                 imgs = await s.ensure_page()
-                data = await imgs.evaluate("""() => Array.from(document.images).filter(i => i.naturalWidth >= 300 &&
-                    i.getBoundingClientRect().width >= 150).slice(0, 12).map(i => ({src: i.currentSrc || i.src, alt: (i.alt || '').slice(0, 80)}))""")
+                data = await imgs.evaluate("""() => {
+                    const out = [];
+                    const og = document.querySelector('meta[property="og:image"]');
+                    if (og && og.content) out.push({src: og.content, alt: 'og:image (page main photo)'});
+                    for (const i of document.images) {
+                        const r = i.getBoundingClientRect();
+                        const src = i.currentSrc || i.src || i.getAttribute('data-src') || '';
+                        if (src.startsWith('http') && r.width >= 120 && r.height >= 80) out.push({src, alt: (i.alt || '').slice(0, 80)});
+                    }
+                    for (const el of document.querySelectorAll('[style*="background-image"]')) {
+                        const m = el.style.backgroundImage.match(/url\\(["']?(http[^"')]+)/);
+                        const r = el.getBoundingClientRect();
+                        if (m && r.width >= 120 && r.height >= 80) out.push({src: m[1], alt: 'background'});
+                    }
+                    return out.slice(0, 12);
+                }""")
                 out = json.dumps(data, ensure_ascii=False) if data else "No large images found."
             elif name == "look":
                 self.want_image = True

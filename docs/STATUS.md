@@ -75,6 +75,18 @@ Runs happen on the founder's PC (the dev sandbox cannot reach consumer sites). R
   (SR 1,035 and SR 1,600 incl. fees). Courtyard and mountain view were **not confirmed**, there were no photos, the
   Airbnb links were duplicated, and the Gathern filters failed.
 
+### Chalet run 10 and cinema run 11 (native Chrome): 2026-12-12, commit 729cdaa
+* Chalet (192 s, **0.32 SAR**, down from 0.99): private courtyard confirmed (Airbnb L6R-PCE, SR 1,035 / 2 nights,
+  up to 10 guests); mountain view confirmed (Beit Al Ward, Booking.com, ≈ SAR 2,699); no property has both, and the
+  answer said so with a sensible trade-off. Gathern fixed via a direct search URL (Ash Shifa chalet, SAR 4,340 + SAR
+  200 deposit). Links distinct and correct. Photos: only 1 of 4.
+* Cinema (211 s, 0.54 SAR): regression. The Empire worker stopped at a header/tile date conflict before the seat map.
+  The Muvi worker hit the step limit and lost its summary. The click-loop refusal fired, and no transient VOX lessons
+  remain.
+
+Fixes after runs 10–11: final wrap-up turn when the step limit is reached (records + honest summary + lessons);
+conflicting date indicators handled instead of stopping; get_images also returns og:image and background images.
+
 Fixes after runs 8–9: transient-lesson filter fixed (HTTP2/ERR_ codes previously slipped through the word boundary);
 same control clicked more than 4 times is refused with alternatives; `get_images` tool and photo capture for
 properties/venues; requirements checked in amenities/description/photos; direct search-URL fallback for broken
@@ -113,7 +125,8 @@ repeated wait/look; lessons tagged with their domain (no more `chromewebdata`); 
 | 2026-12-12 | Cinema runs 4–5 (native Chrome) | 1.58 |
 | 2026-12-12 | Cinema run 6 + padel run 7 | 0.86 |
 | 2026-12-12 | Cinema run 8 + chalet run 9 | 1.76 |
-| | **Total estimated to date** | **≈ 8.0** |
+| 2026-12-12 | Chalet run 10 + cinema run 11 | 0.86 |
+| | **Total estimated to date** | **≈ 8.9** |
 
 Expected order of magnitude (estimate, to be measured): one cinema request with 2–3 workers × ~20 steps on
 Haiku 5.5 plus Sonnet 5.5 planning/synthesis ≈ 0.2–0.6 SAR.
