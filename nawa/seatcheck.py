@@ -26,7 +26,16 @@ PRICE_RE = re.compile(r"(total|sub ?total|grand|fee|fees|tax|vat|service|booking
 INCL_RE = re.compile(r"(incl\.?|including|inclusive|شامل)\s*(of\s*)?(the\s*)?(tax|vat|fees|الضريبة|ضريبة|الرسوم)", re.I)
 
 
+async def _away(page) -> None:
+    # Park the pointer off the map: a seat under the cursor often shows the hover colour, which looks "selected".
+    try:
+        await page.mouse.move(2, 2)
+    except Exception:
+        pass
+
+
 async def _map(page, need: int = 1) -> dict:
+    await _away(page)
     for _ in range(4):
         d = await page.evaluate(SEATMAP_JS, {"need": need, "index": True})
         if d.get("found"):
@@ -70,6 +79,7 @@ async def check_seats_total(page, seats: list[str], settle) -> dict:
         for x in names:
             if x in index:
                 await page.mouse.click(index[x][0], index[x][1])
+                await _away(page)
                 await asyncio.sleep(0.7)
                 closed = await page.evaluate(DISMISS_JS)  # some sites pop a ticket-type dialog per seat
                 if closed:
@@ -102,14 +112,21 @@ async def check_seats_total(page, seats: list[str], settle) -> dict:
     for attempt in range(4):
         if not left:
             break
-        await click_seats(left, cur)
+        clicked = list(left)
+        await click_seats(clicked, cur)
         await settle(2)
         d3 = await _map(page, 1)
         cur = d3.get("index") or cur
         left = [x for x in d3.get("selected", []) if x in seats]
         report["release_rounds"] = attempt + 1
+        report.setdefault("release_log", []).append({"clicked": clicked, "still_selected": left})
+        if left and await _price_lines(page) == before_price:
+            report["release_note"] = "map still shows some seats selected, but the price summary is back to its pre-selection state"
+            break
     d3 = await _map(page, 1)
     report["selected_after_release"] = d3.get("selected", [])
-    report["released"] = not [x for x in report["selected_after_release"] if x in seats]
+    report["price_summary_after_release"] = await _price_lines(page)
+    report["released"] = not [x for x in report["selected_after_release"] if x in seats] or (
+        report["price_summary_after_release"] == before_price and before_price != report["price_summary"])
     report["ok"] = report["selection_verified"]
     return report
