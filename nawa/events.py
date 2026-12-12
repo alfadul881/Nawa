@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import re
 import time
 import uuid
 from typing import Any
@@ -54,6 +56,21 @@ class Run:
         self.events.append(ev)
         for q in list(self.subscribers):
             q.put_nowait(ev)
+        if type_ == "done":
+            self.persist()
+
+    def persist(self) -> None:
+        """Keep the finished conversation turn on disk so a reopened app (or a restarted server) can show it."""
+        from .config import settings
+        try:
+            d = settings.data_dir / "runs"
+            d.mkdir(parents=True, exist_ok=True)
+            (d / f"{self.id}.json").write_text(json.dumps({
+                "run_id": self.id, "conversation_id": self.conversation_id, "request": self.request,
+                "started": self.started, "events": [e for e in self.events if e["type"] != "screen"]},
+                ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
 
     def subscribe(self) -> asyncio.Queue:
         q: asyncio.Queue = asyncio.Queue()
@@ -74,3 +91,32 @@ class Run:
 
 
 RUNS: dict[str, Run] = {}
+
+
+def load_run(run_id: str) -> "Run | None":
+    """A finished run from disk (after a server restart)."""
+    from .config import settings
+    if not re.fullmatch(r"[0-9a-f]{12}", run_id or ""):
+        return None
+    f = settings.data_dir / "runs" / f"{run_id}.json"
+    if not f.exists():
+        return None
+    d = json.loads(f.read_text(encoding="utf-8"))
+    r = Run(d["conversation_id"], d["request"])
+    r.id, r.started, r.events, r.done = d["run_id"], d["started"], d["events"], True
+    RUNS[r.id] = r
+    return r
+
+
+def conversation_runs(cid: str) -> list["Run"]:
+    from .config import settings
+    d = settings.data_dir / "runs"
+    if d.exists():
+        for f in d.glob("*.json"):
+            if f.stem not in RUNS:
+                try:
+                    if json.loads(f.read_text(encoding="utf-8")).get("conversation_id") == cid:
+                        load_run(f.stem)
+                except Exception:
+                    pass
+    return sorted([r for r in RUNS.values() if r.conversation_id == cid], key=lambda r: r.started)

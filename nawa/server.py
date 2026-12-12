@@ -15,7 +15,7 @@ from pydantic import BaseModel
 from .browser import hub
 from .remote import remote_browser
 from .config import settings
-from .events import RUNS, Run
+from .events import RUNS, Run, conversation_runs as _conv_runs, load_run
 from .orchestrator import CONVERSATIONS, handle_authorized, handle_message
 from .store import get_store
 
@@ -57,8 +57,7 @@ def service_worker():
 @app.get("/api/conversations/{cid}/runs")
 def conversation_runs(cid: str):
     # Lets a reopened app (PWA closed while Nawa worked) show the conversation and results it missed.
-    return [{"run_id": r.id, "request": r.request, "done": r.done, "started": r.started}
-            for r in sorted(RUNS.values(), key=lambda r: r.started) if r.conversation_id == cid]
+    return [{"run_id": r.id, "request": r.request, "done": r.done, "started": r.started} for r in _conv_runs(cid)[-20:]]
 
 
 @app.get("/api/health")
@@ -93,7 +92,7 @@ async def authorize(body: AuthorizeIn):
 
 @app.get("/api/runs/{run_id}/events")
 async def events(run_id: str):
-    run = RUNS.get(run_id)
+    run = RUNS.get(run_id) or load_run(run_id)
     if not run:
         raise HTTPException(404)
     q = run.subscribe()
