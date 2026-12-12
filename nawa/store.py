@@ -47,10 +47,16 @@ class Store:
         self._purge_transient_lessons()
 
     def _purge_transient_lessons(self) -> None:
-        rows = self._all("SELECT domain, lesson FROM knowledge")
-        for r in rows:
-            if self.TRANSIENT.search(r["lesson"]):
+        """Startup hygiene: drop transient-state lessons, lessons for never-loaded domains, and near-duplicates."""
+        loaded = {r["domain"] for r in self._all("SELECT domain FROM sites WHERE successes > 0")}
+        kept: dict[str, list[set]] = {}
+        for r in self._all("SELECT domain, lesson FROM knowledge ORDER BY successes DESC, last_validated DESC"):
+            toks = self._tokens(r["lesson"])
+            dup = any(len(toks & o) / max(1, min(len(toks), len(o))) >= 0.6 for o in kept.get(r["domain"], []))
+            if self.TRANSIENT.search(r["lesson"]) or (loaded and r["domain"] not in loaded) or dup:
                 self._exec("DELETE FROM knowledge WHERE domain=? AND lesson=?", (r["domain"], r["lesson"]))
+            else:
+                kept.setdefault(r["domain"], []).append(toks)
 
     def _exec(self, sql: str, args: tuple = ()) -> sqlite3.Cursor:
         with self._lock:
@@ -142,7 +148,9 @@ class Store:
     # Lessons are procedural knowledge only. Transient states (blocked, unreachable, no results) must not become
     # "knowledge": in run 5 such a lesson made a worker discard showtimes it had read on the official page.
     TRANSIENT = re.compile(r"\b(unreachable|blocked|block|captcha|denied|error|not verified|unverified|cannot be reached|"
-                           r"don'?t retry|do not retry|failed|no results|not available|unavailable|snippet)\b", re.I)
+                           r"don'?t retry|do not retry|failed|no results|not available|unavailable|snippet|http2|err_[a-z_]+|net::|"
+                           r"fall ?back|no sessions|no showtimes|empty (list|panel)|means no)\b", re.I)
+    MAX_LESSONS_PER_DOMAIN = 8
 
     @staticmethod
     def _tokens(t: str) -> set:
@@ -153,11 +161,15 @@ class Store:
             return
         # De-duplicate: a near-identical lesson reinforces the existing one instead of adding another.
         new = self._tokens(lesson)
-        for row in self._all("SELECT lesson FROM knowledge WHERE domain=?", (domain,)):
+        existing = self._all("SELECT lesson FROM knowledge WHERE domain=? ORDER BY successes - failures ASC, last_validated ASC", (domain,))
+        dup = False
+        for row in existing:
             old = self._tokens(row["lesson"])
-            if new and old and len(new & old) / len(new | old) >= 0.5:
-                lesson = row["lesson"]
+            if new and old and len(new & old) / min(len(new), len(old)) >= 0.6:
+                lesson, dup = row["lesson"], True
                 break
+        if not dup and len(existing) >= self.MAX_LESSONS_PER_DOMAIN:  # bounded: evict the weakest lesson
+            self._exec("DELETE FROM knowledge WHERE domain=? AND lesson=?", (domain, existing[0]["lesson"]))
         now = time.time()
         self._exec(
             "INSERT INTO knowledge (domain, category, lesson, successes, failures, created, last_validated) VALUES (?,?,?,?,?,?,?) "

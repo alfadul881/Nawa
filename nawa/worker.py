@@ -230,7 +230,15 @@ class Worker:
             results = await self._search(q)
             self.log.append(f"search_web {q!r} -> " + (json.dumps(results, ensure_ascii=False) if results else "no results / search blocked"))
 
-        for step in range(1, settings.worker_max_steps + 1):
+        limit, step, findings_at = settings.worker_max_steps, 0, {}
+        while step < limit:
+            step += 1
+            findings_at[step] = len(self.res.findings)
+            # Productive workers get extra steps (bounded); unproductive ones stop on time.
+            if step == limit and limit < settings.worker_max_steps + 15 and \
+                    len(self.res.findings) > findings_at.get(step - 10, len(self.res.findings)):
+                limit += 10
+                self.log.append(f"(system: you are making progress; step budget extended to {limit})")
             if self.run.cancelled:
                 raise asyncio.CancelledError()
             self.res.steps = step
@@ -331,7 +339,7 @@ class Worker:
                      ". Do not do their work; stay on your task.")
         return (f"TASK: {self.task.goal}\nCONTEXT: {self.task.context}{scope}\n{lessons_txt}\n\n"
                 f"PROGRESS LOG (most recent last):\n{log}\n\nNOTES:\n{notes}\n\nFINDINGS SO FAR:\n{findings}\n\n"
-                f"STEP {step} of {settings.worker_max_steps}. {'Wrap up soon: finish with what you have.' if step > settings.worker_max_steps - 4 else ''}\n\n"
+                f"STEP {step}. {'Wrap up soon: record what you have and finish.' if step > settings.worker_max_steps - 4 else ''}\n\n"
                 f"CURRENT PAGE:\n{snap.render()}")
 
     async def _search(self, q: str) -> list[dict]:
@@ -374,6 +382,12 @@ class Worker:
                 out = json.dumps(r, ensure_ascii=False) if r else "No results (search engine blocked or empty)."
             elif name == "click":
                 label = next((e["label"] for e in snap.elements if e["id"] == a["id"]), "")
+                self.click_counts = getattr(self, "click_counts", {})
+                self.click_counts[label] = self.click_counts.get(label, 0) + 1
+                if label and self.click_counts[label] == 3:
+                    self.log.append(f"(system: you have clicked “{label[:40]}” 3 times. This control is not working the way you "
+                                    "expect. Try another way: a direct URL for the city/cinema/date, the site's search, typing "
+                                    "into the control and pressing Enter/ArrowDown, or look at the page.)")
                 self.emit("action", text=f"Clicking “{label[:60]}”" if label else "Clicking")
                 out = await s.click(int(a["id"]))
             elif name == "click_xy":
@@ -404,7 +418,8 @@ class Worker:
                 out = "noted"
             elif name == "record_finding":
                 f = {k: _clean(a.get(k, ""))[:600] for k in ("kind", "summary", "details", "evidence", "url", "image_url")}
-                f["url"] = f["url"] or (s.page.url if s.page else "")
+                if not f["url"].startswith("http"):
+                    f["url"] = s.page.url if s.page else ""
                 f["source"] = domain_of(f["url"])
                 f["verified_at"] = time.strftime("%Y-%m-%d %H:%M")
                 self.res.findings.append(f)

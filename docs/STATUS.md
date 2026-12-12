@@ -54,6 +54,21 @@ Runs happen on the founder's PC (the dev sandbox cannot reach consumer sites). R
 * Muvi city never switched to Jeddah (Hayat Mall wrongly labelled Jeddah). Empire date/city pickers unstable.
 * Adjacent seats / 3-ticket total: still **not verified**.
 
+### Padel run 7 and cinema run 6 (native Chrome): 2026-12-12, commit b09a580
+* **Padel: passed the core of the secondary scenario.** 110 s, 0.40 SAR. It found Playtomic by itself, plus Prime Padel
+  and P1 Padel. Verified Thu 17 Dec slots in 19:00–21:00 with prices:
+  * Prime Padel (Al Mohammadiyyah, indoor): 19:00/19:30/20:00, 90 min, SAR 320 per court
+  * Padel in Jeddah Park (via Playtomic): 19:30 on 8 courts, Central Court SAR 380
+  * P1 Padel: 19:30/21:00, SAR 360
+  It ranked them and offered authorized booking. Not covered: Malaeb and other clubs; checkout fees unverified.
+* Cinema run 6: 232 s, 0.46 SAR (cheapest cinema run). Empire Al Andalus Thu 17 Dec: 2D 18:00 and 21:15, Premiere
+  19:30 and 22:45. No retractions, workers stayed in scope, skipped actions fell 22 → 10. VOX blocked; Muvi shows no
+  Thursday sessions (possibly not yet scheduled). Seats/total still not verified (Empire city picker loop ate the steps).
+
+Fixes after run 6–7: more transient patterns purged (HTTP2/ERR_/fallback/"no sessions"), lessons for never-loaded
+domains purged, stricter de-dup (overlap ≥ 60%) and max 8 lessons per domain, startup de-dup; productive workers get
+up to 15 extra steps; repeated-click detector suggests URL/search/keyboard alternatives; placeholder URLs replaced.
+
 Fixes after runs 4–5: findings read on a provider page can't be retracted (only a `correction` finding with evidence
 overrides; synthesis told the same); lessons are procedural only (transient blocked/unreachable/unverified lessons
 rejected and purged), de-duplicated, max 6 supplied, saved only for domains actually loaded, validated only by
@@ -81,7 +96,8 @@ repeated wait/look; lessons tagged with their domain (no more `chromewebdata`); 
 | 2026-12-12 | Cinema run 2 (Docker), web search was the largest item | 1.63 |
 | 2026-12-12 | Cinema run 3 (native Chrome) | 1.39 |
 | 2026-12-12 | Cinema runs 4–5 (native Chrome) | 1.58 |
-| | **Total estimated to date** | **≈ 5.4** |
+| 2026-12-12 | Cinema run 6 + padel run 7 | 0.86 |
+| | **Total estimated to date** | **≈ 6.3** |
 
 Expected order of magnitude (estimate, to be measured): one cinema request with 2–3 workers × ~20 steps on
 Haiku 5.5 plus Sonnet 5.5 planning/synthesis ≈ 0.2–0.6 SAR.
