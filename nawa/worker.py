@@ -517,6 +517,7 @@ class Worker:
             raise asyncio.CancelledError()
         await self.session.settle(4)
         if not ans.get("done"):
+            self.declined = reason
             return (f"The customer did not complete the {reason} step ({ans.get('note', '')}). Do not retry it. Record what "
                     "happened (kind=payment_failed if this was payment) and finish with status=partial.")
         note = f" Customer note: {ans['note']}" if ans.get("note") else ""

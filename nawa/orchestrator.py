@@ -425,8 +425,16 @@ async def handle_authorized(run: Run, option: dict, request_text: str) -> None:
             msg = ("I stopped before payment because the terms changed: " + "; ".join(c["summary"].rstrip(". ") for c in changes)[:400] +
                    ". Nothing was charged. Authorize again if the new terms are fine.")
             status = "changed"
+        elif getattr(w, "declined", "") == "payment":
+            msg = ("You stopped at the payment page, so nothing was paid: the site shows no booking. Seats held at "
+                   "checkout are released by the site after a few minutes.")
+            status = "not_paid"
+        elif getattr(w, "declined", ""):
+            msg = f"You stopped at the {w.declined} step, so I didn't continue. Nothing was booked or paid."
+            status = "stopped_by_customer"
         elif failed:
-            msg = "The payment didn't go through: " + failed[-1]["summary"][:300] + ". Nothing was confirmed by the site."
+            why = re.sub(r"^(payment (not completed|failed)[:.]?\s*)", "", failed[-1]["summary"], flags=re.I).rstrip(". ")
+            msg = f"The payment didn't go through: {why[:300]}. The site confirmed no booking."
             status = "payment_failed"
         elif not r.findings and r.steps <= 1 and not any(e["type"] == "takeover" for e in run.events):
             msg = ("Something went wrong on my side before I touched the booking: nothing was selected, held or "
