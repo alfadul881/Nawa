@@ -416,3 +416,21 @@ def test_greeting_uses_customer_dialect():
     store.memory_set("dialect", "Najdi", "confirmed")
     assert "وش تبي" in c.get("/api/greeting").json()["text"]
     store.memory_delete("dialect")
+
+
+def test_choose_city_in_location_modal(site_url):
+    from nawa.location import choose_city
+
+    async def go():
+        s = await hub.session()
+        await s.goto(site_url.replace("index.html", "picker-modal.html"))
+        p = await s.ensure_page()
+        rep = await choose_city(p, "جدة", s.settle)  # Arabic spelling of the city
+        text = await p.evaluate("document.getElementById('sessions').innerText")
+        await s.close()
+        await hub.close()
+        return rep, text
+
+    rep, text = asyncio.run(go())
+    assert [x["action"] for x in rep["steps"]][:2] == ["agreed", "chose"], rep
+    assert "Jeddah" in rep["chosen"] and "20:45" in text, (rep, text)

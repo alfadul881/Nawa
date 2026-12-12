@@ -36,6 +36,14 @@ ENTITIES: list[tuple[str, str, tuple[str, ...], tuple[str, ...]]] = [
 
 # Everyday words that look like provider names: never fuzzy-matched.
 COMMON = {"seen", "seem", "scene", "movie", "movies", "grand", "great", "real", "reel", "empire", "rather", "voice"}
+# Official sites that loaded in real Nawa runs (start points only; content is always re-verified).
+OFFICIAL_SITES = {
+    "Scene Cinemas": "https://www.scenecinemas.sa",
+    "VOX Cinemas": "https://ksa.voxcinemas.com",
+    "Muvi Cinemas": "https://www.muvicinemas.com",
+    "Empire Cinemas": "https://ksa.empirecinemas.com",
+}
+
 _AR = re.compile(r"[؀-ۿ]")
 
 
@@ -81,4 +89,13 @@ def resolve_entities(text: str) -> list[dict]:
 
 
 def dictionary_text() -> str:
-    return "\n".join(f"- {c} ({k}): " + ", ".join(a[:8]) for c, k, a, _ in ENTITIES)
+    return "\n".join(f"- {c} ({k}): " + ", ".join(a[:8]) + (f" | official site: {OFFICIAL_SITES[c]}" if c in OFFICIAL_SITES else "")
+                     for c, k, a, _ in ENTITIES)
+
+
+def city_names(city: str) -> list[str]:
+    """All spellings of a city (for matching location-picker cards), canonical first."""
+    for c, k, a, _ in ENTITIES:
+        if k == "city" and (c.lower() == city.lower() or city.lower() in a):
+            return [c] + [x for x in a if x.lower() != c.lower()]
+    return [city]

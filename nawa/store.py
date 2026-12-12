@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS sites (
   successes INTEGER DEFAULT 0, failures INTEGER DEFAULT 0, last_status TEXT, updated REAL
 );
 CREATE TABLE IF NOT EXISTS search_cache (query TEXT PRIMARY KEY, results TEXT, ts REAL);
+CREATE TABLE IF NOT EXISTS showtimes_cache (key TEXT PRIMARY KEY, findings TEXT, ts REAL);
 CREATE TABLE IF NOT EXISTS runs (
   run_id TEXT PRIMARY KEY, ts REAL, request TEXT, status TEXT, duration_s REAL, cost_sar REAL, summary TEXT
 );
@@ -264,6 +265,18 @@ class Store:
         if results:
             self._exec("INSERT OR REPLACE INTO search_cache VALUES (?,?,?)",
                        (query.strip().lower(), json.dumps(results, ensure_ascii=False), time.time()))
+
+    # ---------- showtimes cache (schedules change slowly; seat availability is NEVER cached) ----------
+    def showtimes_get(self, key: str, max_age_s: float = 1800) -> tuple[list[dict], float] | None:
+        rows = self._all("SELECT findings, ts FROM showtimes_cache WHERE key=?", (key,))
+        if rows and time.time() - rows[0]["ts"] < max_age_s:
+            return json.loads(rows[0]["findings"]), rows[0]["ts"]
+        return None
+
+    def showtimes_put(self, key: str, findings: list[dict]) -> None:
+        if findings:
+            self._exec("INSERT OR REPLACE INTO showtimes_cache VALUES (?,?,?)",
+                       (key, json.dumps(findings, ensure_ascii=False), time.time()))
 
     # ---------- runs ----------
     def run_save(self, run_id: str, request: str, status: str, duration_s: float, cost_sar: float, summary: Any) -> None:

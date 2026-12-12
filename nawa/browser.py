@@ -120,35 +120,39 @@ class BrowserHub:
                 self._browser = await self._pw.chromium.launch(**kw)
             return self._browser
 
+    async def profile(self) -> BrowserContext:
+        """The customer's persistent browser profile (one per Nawa instance): Saudi locale and timezone, real
+        browser, cookies kept between tasks. Nothing here hides automation; sites that refuse automation are respected."""
+        async with self._lock:
+            ctx = getattr(self, "checkout_ctx", None)
+            if ctx is not None:
+                return ctx
+            self._pw = self._pw or await async_playwright().start()
+            lat, lon = (float(x) for x in os.environ.get("NAWA_GEO", "21.5433,39.1728").split(","))
+            kw = dict(headless=settings.headless, args=["--lang=ar-SA"], locale="ar-SA", timezone_id=settings.timezone,
+                      viewport={"width": 1366, "height": 900}, geolocation={"latitude": lat, "longitude": lon},
+                      permissions=["geolocation"], accept_downloads=True,
+                      extra_http_headers={"Accept-Language": "ar-SA,ar;q=0.9,en-US;q=0.8,en;q=0.7"})
+            path = settings.chrome_path or (
+                os.path.exists("/usr/bin/google-chrome") and settings.browser_channel != "chrome" and "/usr/bin/google-chrome") or None
+            if path:
+                kw["executable_path"] = path
+            elif settings.browser_channel:
+                kw["channel"] = settings.browser_channel
+            settings.profile_dir.mkdir(parents=True, exist_ok=True)
+            ctx = await self._pw.chromium.launch_persistent_context(str(settings.profile_dir.resolve()), **kw)
+            self.checkout_ctx = ctx
+            self.warm: dict[str, float] = {}
+            return ctx
+
     async def session(self) -> "BrowserSession":
-        b = await self.browser()
-        lat, lon = (float(x) for x in os.environ.get("NAWA_GEO", "21.5433,39.1728").split(","))
-        ctx = await b.new_context(
-            locale="en-US", timezone_id=settings.timezone, viewport={"width": 1366, "height": 900},
-            geolocation={"latitude": lat, "longitude": lon}, permissions=["geolocation"],
-            extra_http_headers={"Accept-Language": "en-US,en;q=0.9,ar;q=0.8"},
-        )
-        return BrowserSession(ctx)
+        ctx = await self.profile()
+        return BrowserSession(ctx, await ctx.new_page(), shared=True)
 
     async def checkout_session(self) -> "BrowserSession":
-        """A browser with the persistent customer profile, for authorized purchases. Sites the customer logged into
-        during an earlier takeover stay logged in. Its window is the one the customer types into during takeover."""
-        self._pw = self._pw or await async_playwright().start()
-        lat, lon = (float(x) for x in os.environ.get("NAWA_GEO", "21.5433,39.1728").split(","))
-        kw = dict(headless=settings.headless, args=["--lang=en-US"], locale="en-US", timezone_id=settings.timezone,
-                  viewport={"width": 1366, "height": 900}, geolocation={"latitude": lat, "longitude": lon},
-                  permissions=["geolocation"], accept_downloads=True,
-                  extra_http_headers={"Accept-Language": "en-US,en;q=0.9,ar;q=0.8"})
-        path = settings.chrome_path or (
-            os.path.exists("/usr/bin/google-chrome") and settings.browser_channel != "chrome" and "/usr/bin/google-chrome") or None
-        if path:
-            kw["executable_path"] = path
-        elif settings.browser_channel:
-            kw["channel"] = settings.browser_channel
-        settings.profile_dir.mkdir(parents=True, exist_ok=True)
-        ctx = await self._pw.chromium.launch_persistent_context(str(settings.profile_dir.resolve()), **kw)
-        self.checkout_ctx = ctx
-        return BrowserSession(ctx)
+        """Authorized purchases run in the same persistent profile: sites the customer logged into during an earlier
+        takeover stay logged in, and its window is the one the customer types into during takeover."""
+        return await self.session()
 
     async def close(self):
         ctx = getattr(self, "checkout_ctx", None)
@@ -169,19 +173,36 @@ hub = BrowserHub()
 
 
 class BrowserSession:
-    def __init__(self, ctx: BrowserContext):
+    """One worker's browsing. shared=True: its own tabs inside the customer's persistent profile (cookies, logins and
+    passed bot checks are kept); otherwise an isolated throwaway context."""
+
+    def __init__(self, ctx: BrowserContext, page: Page | None = None, shared: bool = False):
         self.ctx = ctx
+        self.shared = shared
+        self.pages: list[Page] = []
         self.page: Page | None = None
         self.last: Snapshot | None = None
         self.last_jpeg: bytes | None = None
+        self.last_nav: dict = {}
         self.downloads: list[str] = []
-        ctx.on("page", self._on_page)
-        for p in ctx.pages:
-            self._on_page(p)
+        if shared:
+            if page:
+                self._adopt(page)
+        else:
+            ctx.on("page", self._adopt)
+            for p in ctx.pages:
+                self._adopt(p)
 
-    def _on_page(self, p: Page):
+    def _adopt(self, p: Page):
+        if p in self.pages:
+            return
+        self.pages.append(p)
         self.page = p  # follow newly opened tabs automatically
         p.on("download", lambda d: asyncio.ensure_future(self._save_download(d)))
+        if self.shared:
+            p.on("popup", self._adopt)
+
+    _on_page = _adopt
 
     async def _save_download(self, d) -> None:
         # Tickets often arrive as PDF downloads: keep them in the customer's tickets folder.
@@ -193,15 +214,25 @@ class BrowserSession:
         except Exception:
             pass
 
+    def live_pages(self) -> list[Page]:
+        return [p for p in self.pages if not p.is_closed()]
+
     async def ensure_page(self) -> Page:
         if self.page is None or self.page.is_closed():
-            pages = [p for p in self.ctx.pages if not p.is_closed()]
-            self.page = pages[-1] if pages else await self.ctx.new_page()
+            live = self.live_pages()
+            if live:
+                self.page = live[-1]
+            else:
+                self._adopt(await self.ctx.new_page())
         return self.page
 
     async def close(self):
         try:
-            await self.ctx.close()
+            if self.shared:
+                for p in self.live_pages():
+                    await p.close()
+            else:
+                await self.ctx.close()
         except Exception:
             pass
 
@@ -260,7 +291,7 @@ class BrowserSession:
                 text_parts.append(r["text"] if fr is p.main_frame else f"[frame {domain_of(fr.url)}] {r['text'][:4000]}")
             flags.update(r["flags"])
             busy = busy or r["busy"]
-        tabs = [f"{i}{'*' if pg is p else ''}:{(pg.url or '')[:60]}" for i, pg in enumerate(self.ctx.pages)]
+        tabs = [f"{i}{'*' if pg is p else ''}:{(pg.url or '')[:60]}" for i, pg in enumerate(self.live_pages())]
         sy, sh, vh = meta.get("scrollY", 0), meta.get("scrollH", 0), meta.get("viewH", 900)
         snap = Snapshot(
             url=p.url, title=meta.get("title", ""), elements=elements, text="\n".join(text_parts), busy=busy,
@@ -345,10 +376,17 @@ class BrowserSession:
                 await asyncio.sleep(1)
         if err is not None:
             msg = str(err).split("\n")[0][:200]
+            self.last_nav = {"url": url, "status": None, "error": msg}
             kind = "DOMAIN DOES NOT EXIST" if "ERR_NAME_NOT_RESOLVED" in msg else "SITE UNREACHABLE"
             return f"{kind}: {msg}"
         await self.settle()
         status = resp.status if resp else "?"
+        try:
+            h = await resp.all_headers() if resp else {}
+        except Exception:
+            h = {}
+        self.last_nav = {"url": p.url, "status": status, "server": h.get("server", ""), "cf_ray": h.get("cf-ray", ""),
+                         "cf_mitigated": h.get("cf-mitigated", ""), "title": (await p.title())[:80]}
         return f"Opened {p.url} (HTTP {status})"
 
     async def click(self, eid: int) -> str:
@@ -456,7 +494,7 @@ class BrowserSession:
         return f"Went back to {p.url}"
 
     async def switch_tab(self, index: int) -> str:
-        pages = self.ctx.pages
+        pages = self.live_pages()
         if 0 <= index < len(pages):
             self.page = pages[index]
             await self.page.bring_to_front()

@@ -47,7 +47,8 @@ window, city, quantity, and what to verify (prices, adjacent seat availability, 
 what to do if the exact item is unavailable (e.g. record verified alternatives).
 Known providers that produced verified results before (KNOWN SITES with productive_url) each get their OWN task,
 with start_url = their productive_url (or the site root); do not merge them into a generic "other" task.
-start_url: only an official URL you are confident exists (or one listed under KNOWN SITES); never guess domains.
+start_url: an official URL listed under KNOWN SITES or as "official site" in the dictionary (use it: it saves a
+search), else one you are certain exists; never guess domains.
 Otherwise start_url="" and give a precise search_query (e.g. "Roxy Cinemas Saudi Arabia official showtimes Jeddah").
 Do not assume a movie, venue or promotion exists - tasks must verify.
 
@@ -230,7 +231,7 @@ async def handle_message(run: Run, text: str) -> None:
         tasks = [Task(title=t["title"], goal=t["goal"], start_url=t["start_url"], search_query=t["search_query"],
                       context=context, category=plan.get("category", ""),
                       siblings=[o["title"] for o in raw if o is not t]) for t in raw]
-        sem = asyncio.Semaphore(settings.max_workers)
+        sem = asyncio.Semaphore(max(settings.max_workers, min(len(tasks), 4)))  # every provider starts at once
 
         workers = [Worker(run, t, f"w{i}") for i, t in enumerate(tasks)]
 
@@ -239,21 +240,30 @@ async def handle_message(run: Run, text: str) -> None:
                 run.emit("worker_start", worker=w.id, title=w.task.title)
                 return await w.run_task()
 
+        # Showtimes checked in the last 30 minutes answer at once (labelled with their age); workers still re-check.
+        cached: list[WorkerResult] = []
+        for w in workers:
+            hit = get_store().showtimes_get(w.cache_key()) if w.cache_key() else None
+            if hit:
+                mins = max(1, round((time.time() - hit[1]) / 60))
+                cached.append(WorkerResult(w.id + "c", f"{w.task.title} (checked {mins} min ago, re-checking now)", "cached",
+                                           findings=[{**f, "details": f"{f.get('details', '')}; cached {mins} min ago"} for f in hit[0]]))
         jobs = [asyncio.create_task(run_one(w)) for w in workers]
         run.jobs = jobs  # cancelled with the run
         done, pending = await asyncio.wait(jobs, timeout=settings.answer_after_s)
-        if pending and not done and not any(w.res.findings for w in workers):
+        if pending and not done and not cached and not any(w.res.findings for w in workers):
             # Nothing known yet at the deadline: answer as soon as the first source finishes.
             done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
         if pending:
             # Early answer from the sources that finished (and verified findings so far); the rest keep working.
-            partial = [w.res for w in workers if w.res.findings or w.res.status != "failed"]
+            partial = cached + [w.res for w in workers if w.res.findings or w.res.status != "failed"]
             still = [w.task.title for w, j in zip(workers, jobs) if j in pending]
             run.emit("status", text="Sharing what I have so far…")
             early = await _synthesize(run, text, plan, partial, partial_note=(
                 "EARLY ANSWER: these sources are still being checked: " + ", ".join(still) + ". Give the best verified "
                 "options so far (or say plainly what is known so far) and one short line that you're still checking "
-                "those. Treat sources still running as not finished, not as failed."))
+                "those. Treat sources still running as not finished, not as failed. Results marked 'cached N min ago' "
+                "are showtimes from a recent check: say so; never treat cached data as live seat availability."))
             run.emit("interim", **early)
         if pending:
             await asyncio.wait(pending)

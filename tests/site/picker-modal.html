@@ -1,0 +1,14 @@
+<!doctype html><html><head><title>Cine (synthetic picker)</title></head><body>
+<h1>Movie details</h1><div id="sessions">No Show Found</div>
+<div id="rules" role="dialog" style="position:fixed;inset:0;background:#0009;z-index:20"><div style="background:#fff;margin:80px;padding:20px">
+  <h3>Rules of Entry</h3><p>Age ratings apply.</p><button onclick="document.getElementById('rules').remove()">I Agree</button></div></div>
+<div id="pick" class="modal" style="position:fixed;inset:0;background:#0006;z-index:10"><div style="background:#fff;margin:60px;padding:20px">
+  <h3>Select Cinema</h3>
+  <div class="card" style="cursor:pointer" onclick="pick('Abha')"><b>Abha</b><br>Abha Mall</div>
+  <div class="card" style="cursor:pointer" onclick="pick('Jazan')"><b>Jazan - Alrashid Mall</b></div>
+  <div class="card" style="cursor:pointer" onclick="pick('Jeddah')"><b>Jeddah - Al Andalus Mall</b></div>
+</div></div>
+<script>
+function pick(c){ localStorage.setItem('city', c); document.getElementById('pick').remove();
+  document.getElementById('sessions').textContent = c === 'Jeddah' ? 'Sat 19 Dec: 18:00 20:45 21:15' : 'No Show Found'; }
+</script></body></html>

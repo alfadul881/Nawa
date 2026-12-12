@@ -114,6 +114,7 @@
   const flags = [];
   if (document.querySelector('input[type=password]')) flags.push('login_form');
   if (/recaptcha|hcaptcha|challenges\.cloudflare|turnstile|captcha/.test(html)) flags.push('captcha_possible');
+  if (/just a moment|checking your browser|checking if the site connection is secure|please wait while we verify|لحظة من فضلك|جاري التحقق/.test(text.toLowerCase().slice(0, 1500))) flags.push('challenge');
   if (/verify you are (a )?human|access denied|request blocked|unusual traffic|you have been blocked|sorry, you have been blocked|attention required! \| cloudflare|error 1020|تم حظر/.test(text.toLowerCase().slice(0, 3000))) flags.push('access_block');
   return {
     elements: out, nextId: id, text, busy, flags,

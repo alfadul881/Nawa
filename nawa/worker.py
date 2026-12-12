@@ -22,6 +22,7 @@ log = logging.getLogger("nawa.worker")
 SEATMAP_JS = (__import__("pathlib").Path(__file__).parent / "seatmap.js").read_text(encoding="utf-8")
 IGNORED_DOMAINS = {"", "chromewebdata", "duckduckgo.com", "html.duckduckgo.com", "bing.com", "google.com"}
 from .store import get_store
+from .location import PROMPT_RE
 
 WORKER_SYSTEM = """You are a browser operator inside Nawa, a personal assistant for customers in Saudi Arabia.
 You operate real consumer websites to accomplish one research TASK and report verified facts.
@@ -118,6 +119,9 @@ TOOLS = [
     _tool("get_images", "List the main images on the page (photos of properties, venues, posters) with their URLs.", {}),
     _tool("look", "Get a screenshot of the viewport with element ids overlaid, for visual understanding.", {}),
     _tool("note", "Save a short working note for yourself (plans, what you tried).", {"text": {"type": "string"}}),
+    _tool("choose_city", "Pick the customer's city/branch in a location or cinema picker dialog (handles a blocking "
+          "rules notice first). Use when a modal asks to select a city/cinema.", {
+              "city": {"type": "string", "description": "City in English, e.g. 'Jeddah'."}}),
     _tool("record_finding", "Record one verified fact for the customer.", {
         "kind": {"type": "string", "description": "e.g. screening, price, seats, discount, venue, slot, property, alternative, unavailable"},
         "summary": {"type": "string", "description": "One line, specific (who/what/when/how much)."},
@@ -262,10 +266,19 @@ class Worker:
                 await self.session.close()
         return self.res
 
+    def cache_key(self) -> str:
+        """provider|date|city for the showtimes cache (empty when the task names no single date)."""
+        dates = sorted(set(re.findall(r"\b20\d\d-\d\d-\d\d\b", self.task.goal)))
+        d = domain_of(self.task.start_url) if self.task.start_url.startswith("http") else self.task.title.lower()
+        return f"{d}|{dates[0]}|{self._city().lower()}" if len(dates) == 1 and d else ""
+
     def _learn(self):
         """Persist non-personal operational knowledge; validate/invalidate lessons we relied on."""
         store = get_store()
         ok = self.res.status in ("success", "partial", "unavailable")
+        key = self.cache_key()
+        if key and not self.tx:
+            store.showtimes_put(key, [f for f in self.res.findings if f["kind"] in ("screening", "secondary", "unavailable")])
         visited = set(self.res.domains) - IGNORED_DOMAINS
         productive = {f.get("source", "") for f in self.res.findings}
         for d in visited:
@@ -300,8 +313,22 @@ class Worker:
         s = self.session
         if self.task.start_url:
             self.emit("action", text=f"Opening {domain_of(self.task.start_url)}")
-            r = await s.goto(self.task.start_url)
+            from urllib.parse import urlsplit
+            u = urlsplit(self.task.start_url)
+            warm = getattr(hub, "warm", {})
+            if u.path not in ("", "/") and time.time() - warm.get(u.netloc, 0) > 1800:
+                # Arrive like a person: the home page first, then the deep link.
+                home = await s.goto(f"{u.scheme}://{u.netloc}/")
+                warm[u.netloc] = time.time()
+                r = home if home.startswith(("SITE UNREACHABLE", "DOMAIN DOES NOT EXIST")) else await s.goto(self.task.start_url)
+            else:
+                r = await s.goto(self.task.start_url)
             self.log.append(f"goto {self.task.start_url} -> {r}")
+            if re.search(r"\(HTTP (403|429)\)", r) and not self.tx:
+                self.run.emit("diag", worker=self.id, kind="http_refused", **s.last_nav)
+                r = "SITE UNREACHABLE: " + r + " (access refused)"
+            elif r.startswith("SITE UNREACHABLE"):
+                self.run.emit("diag", worker=self.id, kind="unreachable", **s.last_nav)
             if r.startswith(("SITE UNREACHABLE", "DOMAIN DOES NOT EXIST")) and not self.tx:
                 # Dead source: drop it at once and switch to a secondary source (showtimes listing / aggregator).
                 d = domain_of(self.task.start_url)
@@ -336,7 +363,18 @@ class Worker:
             if snap.url.startswith("http"):
                 self.res.domains.append(domain_of(snap.url))
                 self.loaded_domains.add(domain_of(snap.url))
+            if "challenge" in snap.flags and "access_block" not in snap.flags:
+                # "Just a moment" checks often clear by themselves in a real browser: give them up to 10 s.
+                for _ in range(4):
+                    await asyncio.sleep(2.5)
+                    snap = await s.snapshot()
+                    if "challenge" not in snap.flags:
+                        break
+                if "challenge" in snap.flags:
+                    snap.flags = sorted(set(snap.flags) | {"access_block"})
             if "access_block" in snap.flags and not self.tx and domain_of(snap.url) not in getattr(self.run, "dead_domains", set()):
+                self.run.emit("diag", worker=self.id, kind="block", flags=snap.flags, title=snap.title[:80] if hasattr(snap, "title") else "",
+                              **{k: v for k, v in s.last_nav.items() if k != "title"})
                 # Bot wall / "you have been blocked": give a challenge page a few seconds, then drop the site
                 # deterministically (no model calls, no bypass attempts).
                 await asyncio.sleep(5)
@@ -352,6 +390,18 @@ class Worker:
                     if not getattr(self, "fallback", False) or self.res.findings:
                         await s.back()
                     continue
+            if not getattr(self, "auto_city_done", set()) >= {domain_of(snap.url)} and re.search(PROMPT_RE, snap.text[:4000], re.I):
+                from .location import choose_city
+                self.auto_city_done = getattr(self, "auto_city_done", set()) | {domain_of(snap.url)}
+                rep = await choose_city(await s.ensure_page(), self._city(), s.settle)
+                if rep["chosen"]:
+                    self.emit("action", text=f"Choosing {rep['city']}")
+                    self.log.append(f"(system: a location picker blocked the page; Nawa chose '{rep['chosen']}'. {rep['note']})")
+                    target = self.task.start_url if self.task.start_url.startswith("http") else ""
+                    if target and domain_of(target) == domain_of(snap.url):
+                        await s.goto(target)
+                        await s.settle(8)
+                    snap = await s.snapshot()
             jpeg = await s.screenshot(marks=self.want_image)
             self.run.screens[self.id] = jpeg
             self.emit("screen", url=snap.url, step=step)
@@ -481,6 +531,13 @@ class Worker:
         self.emit("saved", files=list(self.saved_files))
         return f"Saved {img.name} and {txt.name}. Downloads so far: {getattr(self.session, 'downloads', [])}"
 
+    def _city(self) -> str:
+        from .entities import resolve_entities
+        for e in resolve_entities(f"{self.task.goal} {self.task.context}"):
+            if e["kind"] == "city":
+                return e["canonical"]
+        return settings.home_city
+
     def _to_fallback(self, domain: str, why: str) -> bool:
         """The official site is unusable: spend a few steps on a secondary source instead of giving up (once)."""
         if getattr(self, "fallback", False) or self.tx:
@@ -589,6 +646,8 @@ class Worker:
                             "another official source or finish with status=blocked for it.")
                 self.emit("action", text=f"Opening {d or a['url']}")
                 out = await s.goto(a["url"])
+                if re.search(r"\(HTTP (403|429)\)", out) and not self.tx:
+                    out = f"SITE UNREACHABLE: {out} (access refused by the site; not bypassed). Do not retry this domain."
                 if out.startswith(("SITE UNREACHABLE", "DOMAIN DOES NOT EXIST")):
                     self.run.dead_domains = getattr(self.run, "dead_domains", set()) | {d}
             elif name == "search_web":
@@ -677,6 +736,11 @@ class Worker:
                     rep["auto_finding"] = "recorded (kind=seats_total). Also record the session (cinema, date, time, format) if not yet recorded."
                 out = json.dumps(rep, ensure_ascii=False)[:5000]
                 self.emit("tool_output", tool=name, output=out)
+            elif name == "choose_city":
+                from .location import choose_city
+                rep = await choose_city(await s.ensure_page(), a.get("city") or self._city(), s.settle)
+                out = json.dumps(rep, ensure_ascii=False)
+                self.emit("action", text=f"Choosing {rep['city']}")
             elif name in ("select_seats", "request_takeover", "save_confirmation") and not self.tx:
                 out = "This tool is only available in an authorized purchase."
             elif name == "select_seats":

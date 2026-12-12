@@ -49,7 +49,7 @@ class Settings:
     per_request_budget_sar: float = field(default_factory=lambda: float(_env("NAWA_REQUEST_BUDGET_SAR", "2.0")))
     headless: bool = field(default_factory=lambda: _bool("NAWA_HEADLESS", True))
     chrome_path: str | None = field(default_factory=lambda: os.environ.get("NAWA_CHROME_PATH") or None)
-    max_workers: int = field(default_factory=lambda: int(_env("NAWA_MAX_WORKERS", "3")))
+    max_workers: int = field(default_factory=lambda: int(_env("NAWA_MAX_WORKERS", "4")))
     worker_max_steps: int = field(default_factory=lambda: int(_env("NAWA_WORKER_MAX_STEPS", "30")))
     worker_timeout_s: int = field(default_factory=lambda: int(_env("NAWA_WORKER_TIMEOUT_S", "300")))
     timezone: str = field(default_factory=lambda: _env("NAWA_TZ", "Asia/Riyadh"))
