@@ -85,6 +85,14 @@ Runs happen on the founder's PC (the dev sandbox cannot reach consumer sites). R
   The Muvi worker hit the step limit and lost its summary. The click-loop refusal fired, and no transient VOX lessons
   remain.
 
+### Cinema runs 16–17: commit d62c0c1. **Partial: seat map reached fast, total not read**
+The stored deep links worked. The Empire worker reached the seat map about 20 s into each run and found adjacent
+blocks E8–E10 both times. A PG15 age-rating modal covered the seat map, and closing it shifted the element ids. The
+worker did not read the 3-ticket total and did not release the seats. Costs 0.55 and 0.80 SAR. **Fix (commit
+c10b2aa):** a deterministic `check_seats_total` tool closes blocking overlays, clicks the chosen seats by
+coordinates, re-reads the map to confirm they are selected, reads the price summary, then clicks them again and
+confirms nothing stays selected. Tested offline on the synthetic cinema (overlay, toggle, total, release).
+
 ### Cinema run 15: commit d5e8b7f
 Not reached: the planner merged Empire into a generic "other cinemas" task, and that worker found Empire's city
 selector stuck on Jazan and gave up. The planner's choice of tasks varied between runs. 235 s, 0.82 SAR. **Fix:**
@@ -172,7 +180,8 @@ repeated wait/look; lessons tagged with their domain (no more `chromewebdata`); 
 | 2026-12-12 | Cinema run 13 | 0.70 |
 | 2026-12-12 | Cinema run 14 | 0.77 |
 | 2026-12-12 | Cinema run 15 | 0.82 |
-| | **Total estimated to date** | **≈ 11.7** |
+| 2026-12-12 | Cinema runs 16–17 | 1.35 |
+| | **Total estimated to date** | **≈ 13.1** |
 
 Expected order of magnitude (estimate, to be measured): one cinema request with 2–3 workers × ~20 steps on
 Haiku 5.5 plus Sonnet 5.5 planning/synthesis ≈ 0.2–0.6 SAR.
