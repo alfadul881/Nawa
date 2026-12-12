@@ -85,6 +85,13 @@ Runs happen on the founder's PC (the dev sandbox cannot reach consumer sites). R
   The Muvi worker hit the step limit and lost its summary. The click-loop refusal fired, and no transient VOX lessons
   remain.
 
+### Cinema run 15: commit d5e8b7f
+Not reached: the planner merged Empire into a generic "other cinemas" task, and that worker found Empire's city
+selector stuck on Jazan and gave up. The planner's choice of tasks varied between runs. 235 s, 0.82 SAR. **Fix:**
+productive deep links (URLs where verified facts were found) are stored per domain as navigation knowledge, shown to
+the planner, and offered to workers on that domain. Known productive providers each get their own task, started at
+their productive URL.
+
 ### Cinema run 14: commit a3822e8. **Primary scenario reached: 3 adjacent seats + total verified**
 * Date resolved deterministically: Thu 2026-12-17.
 * read_seat_map on Empire Al Andalus (18:00, 2D, Screen 5) returned the full map (A/B/C Standard mostly free, D/E/F
@@ -164,7 +171,8 @@ repeated wait/look; lessons tagged with their domain (no more `chromewebdata`); 
 | 2026-12-12 | Cinema run 12 | 0.54 |
 | 2026-12-12 | Cinema run 13 | 0.70 |
 | 2026-12-12 | Cinema run 14 | 0.77 |
-| | **Total estimated to date** | **≈ 10.9** |
+| 2026-12-12 | Cinema run 15 | 0.82 |
+| | **Total estimated to date** | **≈ 11.7** |
 
 Expected order of magnitude (estimate, to be measured): one cinema request with 2–3 workers × ~20 steps on
 Haiku 5.5 plus Sonnet 5.5 planning/synthesis ≈ 0.2–0.6 SAR.

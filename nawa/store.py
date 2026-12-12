@@ -134,6 +134,27 @@ class Store:
             (domain, category, entry_url, "", ok, bad, status, time.time()),
         )
 
+    def add_productive_url(self, domain: str, url: str) -> None:
+        """Remember deep links where verified facts were found (navigation knowledge, re-validated on every use)."""
+        rows = self._all("SELECT notes FROM sites WHERE domain=?", (domain,))
+        if not rows:
+            return
+        try:
+            urls = json.loads(rows[0]["notes"] or "[]")
+        except Exception:
+            urls = []
+        if url in urls:
+            urls.remove(url)
+        urls.insert(0, url)
+        self._exec("UPDATE sites SET notes=? WHERE domain=?", (json.dumps(urls[:4]), domain))
+
+    def productive_urls(self, domain: str) -> list[str]:
+        rows = self._all("SELECT notes FROM sites WHERE domain=?", (domain,))
+        try:
+            return json.loads(rows[0]["notes"] or "[]") if rows else []
+        except Exception:
+            return []
+
     def sites(self, category: str | None = None) -> list[dict]:
         if category:
             return self._all("SELECT * FROM sites WHERE category=? ORDER BY successes DESC", (category,))

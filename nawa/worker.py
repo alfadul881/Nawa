@@ -220,6 +220,11 @@ class Worker:
                     store.mark_lessons(d, True)
                 elif self.res.status == "failed" and not self.unreachable.get(d):
                     store.mark_lessons(d, False)
+        # Deep links that yielded verified facts (listing/showtime pages) speed up the next run.
+        for f in self.res.findings:
+            d = f.get("source", "")
+            if d in self.loaded_domains and f.get("url", "").startswith("http"):
+                store.add_productive_url(d, f["url"])
         loaded = self.loaded_domains - IGNORED_DOMAINS
         for item in self.res.lessons[:6]:
             d = (item.get("domain") or "").lower().strip()
@@ -362,6 +367,10 @@ class Worker:
         lessons_txt = ""
         d = domain_of(snap.url)
         if d:
+            urls = store.productive_urls(d)
+            if urls:
+                lessons_txt += ("\nURLS ON " + d + " WHERE VERIFIED FACTS WERE FOUND BEFORE (open directly if useful; IDs/dates "
+                                "inside them may need changing; content must be re-verified):\n" + "\n".join(f"- {u}" for u in urls))
             ls = store.lessons_for(d)
             if ls:
                 lessons_txt = "\nPREVIOUSLY LEARNED ABOUT " + d + " (may be outdated; verify):\n" + "\n".join(f"- {x['lesson']}" for x in ls)

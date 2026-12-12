@@ -37,6 +37,8 @@ For research, create 1-4 independent browser tasks that can run in parallel, typ
 Each task goal must be self-contained and specific: what to find, the resolved date (YYYY-MM-DD and weekday), time
 window, city, quantity, and what to verify (prices, adjacent seat availability, fees, discounts...). Tell the task
 what to do if the exact item is unavailable (e.g. record verified alternatives).
+Known providers that produced verified results before (KNOWN SITES with productive_url) each get their OWN task,
+with start_url = their productive_url (or the site root); do not merge them into a generic "other" task.
 start_url: only an official URL you are confident exists (or one listed under KNOWN SITES); never guess domains.
 Otherwise start_url="" and give a precise search_query (e.g. "Roxy Cinemas Saudi Arabia official showtimes Jeddah").
 Do not assume a movie, venue or promotion exists - tasks must verify.
@@ -124,11 +126,16 @@ def _memory_block() -> str:
 
 
 def _known_sites() -> str:
-    sites = get_store().sites()
-    good = [s for s in sites if s["successes"] > 0][:25]
+    store = get_store()
+    good = [s for s in store.sites() if s["successes"] > 0][:25]
     if not good:
         return "(none yet - discover via search)"
-    return "\n".join(f"{s['domain']} [{s['category']}] ok={s['successes']} fail={s['failures']}" for s in good)
+    lines = []
+    for s in good:
+        urls = store.productive_urls(s["domain"])
+        lines.append(f"{s['domain']} [{s['category']}] ok={s['successes']} fail={s['failures']}"
+                     + (f" productive_url={urls[0]}" if urls else ""))
+    return "\n".join(lines)
 
 
 async def handle_message(run: Run, text: str) -> None:
