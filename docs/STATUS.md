@@ -85,6 +85,13 @@ Runs happen on the founder's PC (the dev sandbox cannot reach consumer sites). R
   The Muvi worker hit the step limit and lost its summary. The click-loop refusal fired, and no transient VOX lessons
   remain.
 
+### Cinema run 19: commit ce0c591. **Seats + total verified first try; fees reported as included; E8 not released**
+Same result as run 18: E8–E10, 3 × 35.00 = 105.00 grand total with fees included (fees_included=true), no retries
+needed. E8 still showed as selected after 4 release rounds. Cause (reproduced offline): E8 was the last seat clicked,
+the cursor stayed over it, and its hover colour matches "selected", so each round clicked it again. **Fix:** the
+pointer is parked off the map after each click and before each read. Release also compares the price summary with
+its pre-selection state and logs each round. 204 s, 0.60 SAR.
+
 ### Cinema run 18: commit 8f71e5a. **Seats + total verified by the deterministic check; release incomplete**
 Empire Al Andalus Mall, Thu 17 Dec 6:00 PM 2D: `check_seats_total` selected E8–E10 (verified by re-reading the map)
 and read "Ticket 3 X 35.00 (PRIME)", Sub Total 105.00, "Incl. Tax & Fees 27.39", Grand Total 105.00. Its first call
@@ -191,7 +198,8 @@ repeated wait/look; lessons tagged with their domain (no more `chromewebdata`); 
 | 2026-12-12 | Cinema run 15 | 0.82 |
 | 2026-12-12 | Cinema runs 16–17 | 1.35 |
 | 2026-12-12 | Cinema run 18 | 1.05 |
-| | **Total estimated to date** | **≈ 14.1** |
+| 2026-12-12 | Cinema run 19 | 0.60 |
+| | **Total estimated to date** | **≈ 14.7** |
 
 Expected order of magnitude (estimate, to be measured): one cinema request with 2–3 workers × ~20 steps on
 Haiku 5.5 plus Sonnet 5.5 planning/synthesis ≈ 0.2–0.6 SAR.
