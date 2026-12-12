@@ -36,6 +36,33 @@ CREATE TABLE IF NOT EXISTS runs (
 """
 
 
+def _ledger_append(row: dict) -> None:
+    path = settings.spend_ledger
+    new = not path.exists()
+    with open(path, "a", encoding="utf-8") as f:
+        if new:
+            f.write(json.dumps({"ts": round(time.time(), 3), "run_id": "opening", "purpose": "opening_balance",
+                                "model": "", "sar": round(_OPENING[0], 6)}) + "\n")
+        f.write(json.dumps(row) + "\n")
+
+
+_OPENING = [0.0]  # spend already in the database when the ledger file is first created
+
+
+def _ledger_total() -> float:
+    path = settings.spend_ledger
+    if not path.exists():
+        return 0.0
+    tot = 0.0
+    with open(path, encoding="utf-8") as f:
+        for line in f:
+            try:
+                tot += float(json.loads(line).get("sar", 0))
+            except (ValueError, AttributeError):
+                pass
+    return tot
+
+
 class Store:
     def __init__(self, path: Path | None = None):
         self.path = path or settings.data_dir / "nawa.db"
@@ -44,6 +71,9 @@ class Store:
         self.db.row_factory = sqlite3.Row
         self.db.executescript(_SCHEMA)
         self.db.commit()
+        if not settings.spend_ledger.exists():
+            _OPENING[0] = float(self._all("SELECT COALESCE(SUM(cost_sar),0) s FROM ledger")[0]["s"])
+            _ledger_append({"ts": round(time.time(), 3), "run_id": "opening", "purpose": "ledger_created", "model": "", "sar": 0})
         self._purge_transient_lessons()
 
     def _purge_transient_lessons(self) -> None:
@@ -78,6 +108,8 @@ class Store:
                      cache_read: int = 0, cache_write: int = 0, extra_usd: float = 0.0) -> float:
         usd = self.estimate_usd(model, inp, out, cache_read, cache_write) + extra_usd
         sar = usd * USD_TO_SAR
+        _ledger_append({"ts": round(time.time(), 3), "run_id": run_id, "purpose": purpose, "model": model, "in": inp,
+                        "out": out, "cache_read": cache_read, "cache_write": cache_write, "sar": round(sar, 6)})
         self._exec(
             "INSERT INTO ledger (ts, run_id, purpose, model, input_tokens, output_tokens, cache_read, cache_write, cost_usd, cost_sar) "
             "VALUES (?,?,?,?,?,?,?,?,?,?)",
@@ -86,6 +118,9 @@ class Store:
         return sar
 
     def total_spend_sar(self, run_id: str | None = None) -> float:
+        if not run_id:
+            # The durable ledger file is the financial record; it survives database resets.
+            return max(_ledger_total(), float(self._all("SELECT COALESCE(SUM(cost_sar),0) s FROM ledger")[0]["s"]))
         if run_id:
             rows = self._all("SELECT COALESCE(SUM(cost_sar),0) s FROM ledger WHERE run_id=?", (run_id,))
         else:
@@ -97,7 +132,7 @@ class Store:
             "SELECT model, purpose, COUNT(*) calls, SUM(input_tokens) input_tokens, SUM(output_tokens) output_tokens, "
             "SUM(cache_read) cache_read, ROUND(SUM(cost_sar),4) cost_sar FROM ledger GROUP BY model, purpose"
         )
-        return {"total_sar_estimated": round(self.total_spend_sar(), 4), "budget_sar": settings.budget_sar,
+        return {"total_sar_estimated": round(self.total_spend_sar(), 4), "ledger_file": str(settings.spend_ledger), "budget_sar": settings.budget_sar,
                 "breakdown": by_model, "note": "Estimated from token counts x list prices; not provider-confirmed."}
 
     # ---------- personal memory ----------

@@ -93,6 +93,11 @@ class Snapshot:
                 f"\n\nText matches ({len(idx)}):\n" + "\n---\n".join(snippets))
 
 
+# Buttons that submit a payment. Nawa never presses these; the customer does, during the secure takeover.
+PAY_RE = re.compile(r"^\s*(pay|pay now|pay sar.*|pay \d.*|confirm (and|&) pay|confirm payment|complete (payment|purchase|order)|"
+                    r"place (order|booking)|buy now|purchase|submit payment|ادفع.*|إتمام الدفع|اتمام الدفع|تأكيد الدفع|إدفع.*)\s*$", re.I)
+
+
 class BrowserHub:
     """Owns the Playwright browser; hands out isolated sessions."""
 
@@ -125,7 +130,34 @@ class BrowserHub:
         )
         return BrowserSession(ctx)
 
+    async def checkout_session(self) -> "BrowserSession":
+        """A browser with the persistent customer profile, for authorized purchases. Sites the customer logged into
+        during an earlier takeover stay logged in. Its window is the one the customer types into during takeover."""
+        self._pw = self._pw or await async_playwright().start()
+        lat, lon = (float(x) for x in os.environ.get("NAWA_GEO", "21.5433,39.1728").split(","))
+        kw = dict(headless=settings.headless, args=["--lang=en-US"], locale="en-US", timezone_id=settings.timezone,
+                  viewport={"width": 1366, "height": 900}, geolocation={"latitude": lat, "longitude": lon},
+                  permissions=["geolocation"], accept_downloads=True,
+                  extra_http_headers={"Accept-Language": "en-US,en;q=0.9,ar;q=0.8"})
+        path = settings.chrome_path or (
+            os.path.exists("/usr/bin/google-chrome") and settings.browser_channel != "chrome" and "/usr/bin/google-chrome") or None
+        if path:
+            kw["executable_path"] = path
+        elif settings.browser_channel:
+            kw["channel"] = settings.browser_channel
+        settings.profile_dir.mkdir(parents=True, exist_ok=True)
+        ctx = await self._pw.chromium.launch_persistent_context(str(settings.profile_dir.resolve()), **kw)
+        self.checkout_ctx = ctx
+        return BrowserSession(ctx)
+
     async def close(self):
+        ctx = getattr(self, "checkout_ctx", None)
+        if ctx:
+            try:
+                await ctx.close()
+            except Exception:
+                pass
+            self.checkout_ctx = None
         if self._browser:
             await self._browser.close()
         if self._pw:
@@ -142,10 +174,24 @@ class BrowserSession:
         self.page: Page | None = None
         self.last: Snapshot | None = None
         self.last_jpeg: bytes | None = None
+        self.downloads: list[str] = []
         ctx.on("page", self._on_page)
+        for p in ctx.pages:
+            self._on_page(p)
 
     def _on_page(self, p: Page):
         self.page = p  # follow newly opened tabs automatically
+        p.on("download", lambda d: asyncio.ensure_future(self._save_download(d)))
+
+    async def _save_download(self, d) -> None:
+        # Tickets often arrive as PDF downloads: keep them in the customer's tickets folder.
+        from .config import settings as _s
+        name = f"{int(time.time())}-{re.sub(r'[^A-Za-z0-9._-]+', '_', d.suggested_filename)[:80]}"
+        try:
+            await d.save_as(str(_s.tickets_dir / name))
+            self.downloads.append(name)
+        except Exception:
+            pass
 
     async def ensure_page(self) -> Page:
         if self.page is None or self.page.is_closed():
@@ -223,13 +269,26 @@ class BrowserSession:
         self.last = snap
         return snap
 
+    async def blur_sensitive(self) -> None:
+        p = await self.ensure_page()
+        try:
+            await p.evaluate("(css) => { if (!document.getElementById('__nawa_mask')) { const st = document.createElement('style'); "
+                             "st.id = '__nawa_mask'; st.textContent = css; (document.head || document.documentElement).appendChild(st); } }", MASK_CSS)
+        except Exception:
+            pass
+
+    async def unmask(self) -> None:
+        """Before a customer takeover: remove Nawa's blur so the customer can see what they type."""
+        p = await self.ensure_page()
+        try:
+            await p.evaluate("() => document.querySelectorAll('#__nawa_mask,#__nawa_marks').forEach(e => e.remove())")
+        except Exception:
+            pass
+
     async def screenshot(self, marks: bool = False) -> bytes:
         """Viewport JPEG with sensitive inputs blurred. marks=True overlays element ids (set-of-marks) for visual reasoning."""
         p = await self.ensure_page()
-        try:
-            await p.add_style_tag(content=MASK_CSS)
-        except Exception:
-            pass
+        await self.blur_sensitive()
         overlay = False
         if marks and self.last:
             boxes = [e for e in self.last.elements if e["inView"] and self.last.frames.get(e["id"]) is p.main_frame][:250]
@@ -293,6 +352,9 @@ class BrowserSession:
 
     async def click(self, eid: int) -> str:
         e = self._elem(eid)
+        if PAY_RE.search(e["label"] or ""):
+            return ("REFUSED: this button submits a payment. Nawa never presses it; the customer does that during the "
+                    "secure takeover (request_takeover reason=payment).")
         p = await self.ensure_page()
         before = p.url
         fp0 = await self.fingerprint()
@@ -316,6 +378,9 @@ class BrowserSession:
 
     async def click_xy(self, x: int, y: int) -> str:
         p = await self.ensure_page()
+        label = await p.evaluate("([x, y]) => { const e = document.elementFromPoint(x, y); const b = e && e.closest('button,a,[role=button],input'); return b ? (b.innerText || b.value || b.getAttribute('aria-label') || '').trim().slice(0, 80) : ''; }", [x, y])
+        if PAY_RE.search(label or ""):
+            return "REFUSED: that point is a payment-submit button. The customer presses it during the secure takeover."
         await p.mouse.click(x, y)
         await self.settle(4)
         return f"Clicked at ({x},{y})."

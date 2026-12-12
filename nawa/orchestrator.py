@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import time
 
 from .config import settings
@@ -90,6 +91,9 @@ Rules:
 - unknowns: material things you could not verify (e.g. adjacent seats require login, bank discount terms).
 - message: short, natural, in the customer's language; lead with the answer; mention key assumptions once.
   Markdown allowed. Do not repeat every card detail in the message.
+- total_amount: the verified payable total for the customer's requested quantity as a number (e.g. 105.0), or 0 if no
+  verified total exists. url: the deepest verified booking URL for that option (e.g. the seat-selection page).
+  details must name the exact seats/quantity/ticket type so the purchase can follow it.
 - purchase_offer.available=true when a concrete option could be booked; prompt = one line offering to proceed,
   noting that payment requires their explicit authorization."""
 
@@ -101,8 +105,9 @@ SYNTH_SCHEMA = {
             "type": "object",
             "properties": {"title": {"type": "string"}, "provider": {"type": "string"}, "when": {"type": "string"},
                            "price": {"type": "string"}, "details": {"type": "string"}, "why": {"type": "string"},
-                           "verified": {"type": "boolean"}, "url": {"type": "string"}, "image_url": {"type": "string"}},
-            "required": ["title", "provider", "when", "price", "details", "why", "verified", "url", "image_url"],
+                           "verified": {"type": "boolean"}, "url": {"type": "string"}, "image_url": {"type": "string"},
+                           "total_amount": {"type": "number"}},
+            "required": ["title", "provider", "when", "price", "details", "why", "verified", "url", "image_url", "total_amount"],
             "additionalProperties": False}},
         "unknowns": {"type": "array", "items": {"type": "string"}},
         "purchase_offer": {"type": "object", "properties": {"available": {"type": "boolean"}, "prompt": {"type": "string"}},
@@ -244,44 +249,87 @@ async def _synthesize(run: Run, text: str, plan: dict, results: list[WorkerResul
     except Exception as e:
         # Deterministic fallback: never lose verified findings because synthesis failed.
         recs = [{"title": f["summary"], "provider": f.get("source", ""), "when": "", "price": "", "details": f.get("details", ""),
-                 "why": "", "verified": True, "url": f.get("url", ""), "image_url": f.get("image_url", "")}
+                 "why": "", "verified": True, "url": f.get("url", ""), "image_url": f.get("image_url", ""), "total_amount": 0}
                 for r in results for f in r.findings][:8]
         return {"message": "Here is what I verified (summary step failed, showing raw verified findings).",
                 "recommendations": recs, "unknowns": [f"Synthesis error: {type(e).__name__}"],
                 "purchase_offer": {"available": False, "prompt": ""}}
 
 
+def _kv(details: str) -> dict:
+    out = {}
+    for part in re.split(r";\s*", details or ""):
+        if "=" in part:
+            k, v = part.split("=", 1)
+            out[k.strip().lower()] = v.strip()
+    return out
+
+
 async def handle_authorized(run: Run, option: dict, request_text: str) -> None:
-    """Customer explicitly authorized proceeding with one option. Nawa prepares the booking up to the payment step
-    and stops: payment needs secure customer takeover (not yet implemented in milestone 1)."""
+    """The customer explicitly authorized THIS option at THIS total. Nawa selects the seats, goes through checkout,
+    hands the browser to the customer for login/card/OTP (secure takeover), then verifies the booking and saves tickets."""
     t0 = time.time()
     store = get_store()
     status = "failed"
+    history = CONVERSATIONS.setdefault(run.conversation_id, [])
     try:
-        run.emit("ack", text=f"Authorized: preparing “{option.get('title', '')}”. I'll stop before payment.")
-        goal = (f"The customer AUTHORIZED preparing this booking: {json.dumps(option, ensure_ascii=False)}. "
-                f"Original request: {request_text}. Open the booking flow for exactly this option, choose the requested "
-                "quantity/seats (adjacent seats if requested), and proceed until the step right BEFORE payment or login. "
-                "Record the final itemized total, fees, selected seats and any conditions shown. If details changed "
-                "(price, time, seats) record that clearly as kind=change. Never enter credentials or payment data. Then finish.")
-        w = Worker(run, Task(title="Prepare booking", goal=goal, start_url=option.get("url", ""), context=request_text), "tx")
-        run.emit("worker_start", worker="tx", title="Prepare booking")
+        total = option.get("total_amount") or None
+        if not total:
+            m = re.search(r"\d[\d,]*(?:\.\d+)?", str(option.get("price", "")))
+            total = float(m.group(0).replace(",", "")) if m else None
+        if not settings.takeover_visible:
+            msg = ("I can't complete a purchase from this Nawa instance: paying needs a browser window you can type into "
+                   "(start Nawa with run-native.ps1). Nothing was booked.")
+            run.emit("final", message=msg, recommendations=[], unknowns=[], purchase_offer={"available": False, "prompt": ""})
+            status = "blocked"
+            return
+        run.emit("ack", text=f"Authorized: booking “{option.get('title', '')}” for up to {total if total else option.get('price', '')}. "
+                             "I'll handle the steps and hand you the browser only for login, card details and the code.")
+        goal = (f"AUTHORIZED PURCHASE. Option: {json.dumps({k: option.get(k) for k in ('title', 'provider', 'when', 'price', 'details', 'url')}, ensure_ascii=False)}. "
+                f"Authorized payable total: {total if total else 'as shown in the option'}. Original request: {request_text}. "
+                "Book exactly this option following the AUTHORIZED PURCHASE MODE rules, verify the booking on the site and save "
+                "the confirmation and tickets. Then finish.")
+        w = Worker(run, Task(title="Booking", goal=goal, start_url=option.get("url", ""), context=request_text,
+                             category="cinema", mode="transaction", authorized_total=total, timeout_s=2400), "tx")
+        run.emit("worker_start", worker="tx", title="Booking")
         r = await w.run_task()
-        changed = [f for f in r.findings if f["kind"] == "change"]
-        msg = ("I prepared the booking up to the payment step." if r.status in ("success", "partial")
-               else "I couldn't prepare the booking automatically.")
-        if changed:
-            msg += " Note: some details changed from what you authorized, so I need your renewed approval."
-        msg += (" Payment needs you to enter card details/OTP yourself; secure in-app takeover isn't built yet, "
-                "so open the link to finish (nothing has been charged).")
-        run.emit("final", message=msg, recommendations=[{
+        bookings = [f for f in r.findings if f["kind"] == "booking" and _kv(f.get("details", "")).get("reference")]
+        changes = [f for f in r.findings if f["kind"] == "change"]
+        failed = [f for f in r.findings if f["kind"] == "payment_failed"]
+        files = list(w.saved_files)
+        booking = None
+        if bookings:
+            kv = _kv(bookings[-1]["details"])
+            booking = {**kv, "summary": bookings[-1]["summary"], "evidence": bookings[-1].get("evidence", ""),
+                       "url": bookings[-1].get("url", ""), "files": files, "run_id": run.id}
+            msg = (f"Booked. Reference **{kv.get('reference')}**: {kv.get('film', '')} at {kv.get('cinema', '')}, "
+                   f"{kv.get('start', '').replace('T', ' ')}, seats {kv.get('seats', '')}, paid {kv.get('paid', '')}. "
+                   "I verified this on the site's confirmation page" + (" and saved your tickets." if files else "."))
+            status = "purchased"
+        elif changes:
+            msg = ("I stopped before payment because the terms changed: " + "; ".join(c["summary"] for c in changes)[:400] +
+                   ". Nothing was charged. Authorize again if the new terms are fine.")
+            status = "changed"
+        elif failed:
+            msg = "The payment didn't go through: " + failed[-1]["summary"][:300] + ". Nothing was confirmed by the site."
+            status = "payment_failed"
+        else:
+            msg = ("I couldn't confirm a booking. " + (r.summary[:400] if r.summary else "") +
+                   " If you paid, check your email or the site's bookings page; I saw no confirmation.")
+            status = "unconfirmed"
+        run.emit("final", message=msg, booking=booking, recommendations=[{
             "title": f["summary"], "provider": f.get("source", ""), "when": "", "price": "", "details": f.get("details", ""),
-            "why": f.get("kind", ""), "verified": True, "url": f.get("url", ""), "image_url": ""} for f in r.findings][:6],
-            unknowns=[r.summary] if r.summary else [], purchase_offer={"available": False, "prompt": ""})
-        status = "prepared" if r.status in ("success", "partial") else r.status
+            "why": f.get("kind", ""), "verified": True, "url": f.get("url", ""), "image_url": "", "total_amount": 0}
+            for f in r.findings if f["kind"] in ("checkout_total", "change", "payment_failed")][:4],
+            unknowns=[], purchase_offer={"available": False, "prompt": ""})
+        history.append({"role": "assistant", "content": msg})
     except asyncio.CancelledError:
         status = "cancelled"
-        run.emit("final", message="Stopped. Nothing was booked or purchased.", recommendations=[], unknowns=[],
+        run.emit("final", message="Stopped. I didn't press anything that pays; check the site if you had already paid.",
+                 recommendations=[], unknowns=[], purchase_offer={"available": False, "prompt": ""})
+    except (BudgetExceeded, LLMUnavailable) as e:
+        status = "blocked"
+        run.emit("final", message=f"I can't continue right now: {e}", recommendations=[], unknowns=[],
                  purchase_offer={"available": False, "prompt": ""})
     finally:
         cost = store.total_spend_sar(run.id)

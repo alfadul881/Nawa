@@ -13,7 +13,11 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-os.environ["NAWA_DATA_DIR"] = tempfile.mkdtemp()
+_TMP = tempfile.mkdtemp()
+os.environ["NAWA_DATA_DIR"] = _TMP
+os.environ["NAWA_SPEND_LEDGER"] = os.path.join(_TMP, "ledger", "spend.jsonl")
+os.environ["NAWA_TICKETS_DIR"] = os.path.join(_TMP, "tickets")
+os.environ["NAWA_PROFILE_DIR"] = os.path.join(_TMP, "profile")
 os.environ["NAWA_BUDGET_SAR"] = "5"
 os.environ["NAWA_WORKER_MAX_STEPS"] = "12"
 
@@ -246,3 +250,116 @@ def test_check_seats_total_through_invisible_layer(site_url):
     assert any("135" in l for l in rep["price_summary"]), rep
     assert rep["fees_included"] is None, rep
     assert rep["released"] and not rep["selected_after_release"], rep
+
+
+SECRETS = ("pw-secret-xyz", "4111111111111111", "987", "123456")
+
+
+async def fake_tx(purpose, model, system, messages, tools, *, url):
+    u = {"input_tokens": 1000, "output_tokens": 100}
+    c = messages[0]["content"]
+    prompt = c if isinstance(c, str) else c[0]["text"]
+    for sec in SECRETS[:2] + SECRETS[3:]:
+        assert sec not in prompt, "customer secret reached the model"
+    if "STEP LIMIT REACHED" in prompt:
+        return LLMResult("", [ToolCall("1", "finish", {"status": "partial", "summary": "limit", "lessons": []})], "tool_use", model, u)
+    assert "request_takeover" in [t["name"] for t in tools]
+    page = prompt.split("CURRENT PAGE:", 1)[1]
+    findings = prompt.split("FINDINGS SO FAR:", 1)[1].split("STEP", 1)[0]
+    els = _elements(prompt)
+    if "Booking confirmed" in page:
+        if "[booking]" not in findings:
+            calls = [ToolCall("1", "record_finding", {"kind": "booking", "summary": "Booking NW48213 confirmed",
+                     "details": "reference=NW48213; cinema=TestCine Jeddah; film=Doomsday; start=2026-12-17T20:45; seats=F5,F6,F7; paid=SAR 105.00",
+                     "evidence": "Booking reference NW48213", "url": "", "image_url": ""}),
+                     ToolCall("2", "click", {"id": _id(els, lambda l: "Download ticket" in l)})]
+        else:
+            calls = [ToolCall("1", "save_confirmation", {"label": "confirmation"}),
+                     ToolCall("2", "finish", {"status": "success", "summary": "booked", "lessons": []})]
+    elif "Verification" in page:
+        calls = [ToolCall("1", "request_takeover", {"reason": "otp", "instructions": "Enter the code", "amount_shown": ""})]
+    elif "Total to pay" in page:
+        calls = [ToolCall("1", "click", {"id": _id(els, lambda l: l == "Pay")}),
+                 ToolCall("2", "record_finding", {"kind": "checkout_total", "summary": "Total to pay SAR 105.00", "details": "",
+                                                  "evidence": "Total to pay SAR 105.00", "url": "", "image_url": ""}),
+                 ToolCall("3", "request_takeover", {"reason": "payment", "instructions": "Enter card, press Pay", "amount_shown": "105.00"})]
+    elif "Sign in to continue" in page:
+        if os.environ.get("DBG"): print("LOGINPAGE", prompt[-1500:])
+        calls = [ToolCall("1", "request_takeover", {"reason": "login", "instructions": "Sign in", "amount_shown": ""})]
+    elif "Grand Total 105.00" in page:
+        calls = [ToolCall("1", "click", {"id": _id(els, lambda l: l == "Continue")})]
+    else:
+        calls = [ToolCall("1", "select_seats", {"seats": ["F5", "F6", "F7"]})]
+    return LLMResult("", calls, "tool_use", model, u)
+
+
+async def _customer(run, log):
+    """Plays the customer during takeovers: acts directly in the browser window, then presses Done."""
+    while not run.done:
+        if run.takeover:
+            p = hub.checkout_ctx.pages[-1]
+            reason = run.takeover["reason"]
+            log.append(reason)
+            if reason == "login":
+                await p.fill("#em", "me@example.com"); await p.fill("#pw", SECRETS[0]); await p.click("button:has-text('Sign in')")
+            elif reason == "payment":
+                await p.fill("#cc", SECRETS[1]); await p.fill("#cvv", SECRETS[2]); await p.click("#pay")
+            elif reason == "otp":
+                await p.fill("#otp", SECRETS[3]); await p.click("button:has-text('Submit')")
+            await asyncio.sleep(0.3)
+            run.resume(True)
+        await asyncio.sleep(0.2)
+
+
+def test_authorized_purchase_with_takeover(site_url):
+    from nawa.config import settings
+    from nawa.orchestrator import handle_authorized
+    book = site_url.replace("index.html", "book.html")
+    settings.takeover_visible = True
+    llm.set_fake_provider(functools.partial(fake_tx, url=book))
+    run = Run("c2", "authorize")
+    taken: list[str] = []
+
+    async def go():
+        cust = asyncio.create_task(_customer(run, taken))
+        await handle_authorized(run, {"title": "Doomsday 20:45 F5-F7", "provider": "TestCine", "price": "SAR 105.00",
+                                      "details": "seats F5, F6, F7", "url": book, "total_amount": 105.0}, "3 tickets")
+        cust.cancel()
+        await hub.close()
+
+    asyncio.run(go())
+    llm.set_fake_provider(None)
+    settings.takeover_visible = False
+    assert taken == ["login", "payment", "otp"], taken
+    final = next(e for e in run.events if e["type"] == "final")
+    b = final["booking"]
+    assert b and b["reference"] == "NW48213" and b["seats"] == "F5,F6,F7", final
+    assert any(f.endswith(".png") for f in b["files"]) and any("ticket-NW48213" in f for f in b["files"]), b
+    assert run.events[-1]["status"] == "purchased"
+    assert not any(sec in json.dumps(run.events) for sec in (SECRETS[0], SECRETS[1], SECRETS[3]))
+    from fastapi.testclient import TestClient
+    from nawa import server
+    server.RUNS[run.id] = run
+    ics = TestClient(server.app).get(f"/api/runs/{run.id}/calendar.ics")
+    assert ics.status_code == 200 and "DTSTART:20261217T174500Z" in ics.text and "NW48213" in ics.text
+
+
+def test_payment_button_never_pressed_by_nawa(site_url):
+    async def go():
+        s = await hub.session()
+        await s.goto(site_url.replace("index.html", "book.html"))
+        p = await s.ensure_page()
+        await p.evaluate("show('step-pay')")
+        snap = await s.snapshot()
+        pay = next(e["id"] for e in snap.elements if e["label"] == "Pay")
+        out = await s.click(pay)
+        await s.close()
+        await hub.close()
+        return out
+
+    assert asyncio.run(go()).startswith("REFUSED")
+
+
+def test_amount_above_authorization_blocks_payment():
+    from nawa.worker import _amount
+    assert _amount("SAR 1,105.50") == 1105.5 and _amount("") is None

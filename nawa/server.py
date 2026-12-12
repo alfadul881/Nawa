@@ -111,6 +111,58 @@ def stop(run_id: str):
     return {"stopped": True}
 
 
+class ResumeIn(BaseModel):
+    done: bool = True
+    note: str = ""
+
+
+@app.post("/api/runs/{run_id}/resume")
+def resume(run_id: str, body: ResumeIn):
+    # The customer finished (or abandoned) the sensitive step in the visible browser window.
+    run = RUNS.get(run_id)
+    if not run or not run.resume(body.done, body.note):
+        raise HTTPException(409, "no takeover is waiting for this run")
+    return {"resumed": True}
+
+
+@app.get("/api/tickets/{name}")
+def ticket(name: str):
+    path = (settings.tickets_dir / name).resolve()
+    if path.parent != settings.tickets_dir.resolve() or not path.is_file():
+        raise HTTPException(404)
+    return FileResponse(path)
+
+
+def _ics_escape(t: str) -> str:
+    return str(t or "").replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+@app.get("/api/runs/{run_id}/calendar.ics")
+def calendar(run_id: str):
+    run = RUNS.get(run_id)
+    b = next((e.get("booking") for e in reversed(run.events) if e["type"] == "final" and e.get("booking")), None) if run else None
+    if not b or not b.get("start"):
+        raise HTTPException(404, "no verified booking with a start time")
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+    try:
+        start = datetime.fromisoformat(b["start"][:16]).replace(tzinfo=ZoneInfo(settings.timezone))
+    except ValueError:
+        raise HTTPException(422, "booking start time is not machine-readable")
+    end = start + timedelta(minutes=int(b.get("duration_min") or 180))
+    f = lambda d: d.astimezone(ZoneInfo("UTC")).strftime("%Y%m%dT%H%M%SZ")
+    title = f"{b.get('film', 'Movie')} at {b.get('cinema', '')}".strip()
+    body = (f"Booking reference: {b.get('reference', '')}\nSeats: {b.get('seats', '')}\nPaid: {b.get('paid', '')}\n{b.get('url', '')}")
+    ics = "\r\n".join([
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Nawa//Cinema//EN", "BEGIN:VEVENT",
+        f"UID:{run_id}-{_ics_escape(b.get('reference', ''))}@nawa", f"DTSTAMP:{f(datetime.now(ZoneInfo('UTC')))}",
+        f"DTSTART:{f(start)}", f"DTEND:{f(end)}", f"SUMMARY:{_ics_escape(title)}",
+        f"LOCATION:{_ics_escape(b.get('cinema', ''))}", f"DESCRIPTION:{_ics_escape(body)}",
+        "BEGIN:VALARM", "TRIGGER:-PT1H", "ACTION:DISPLAY", "DESCRIPTION:Movie in 1 hour", "END:VALARM",
+        "END:VEVENT", "END:VCALENDAR", ""])
+    return Response(ics, media_type="text/calendar", headers={"Content-Disposition": 'attachment; filename="nawa-booking.ics"'})
+
+
 @app.get("/api/runs/{run_id}/screen/{worker}")
 def screen(run_id: str, worker: str):
     run = RUNS.get(run_id)

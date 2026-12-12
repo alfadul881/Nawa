@@ -38,3 +38,20 @@ uvicorn nawa.server:app --reload
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/STATUS.md](docs/STATUS.md) (capabilities, evidence,
 costs, defects, next steps).
+
+
+## Authorized purchase (cinema)
+
+1. Ask for tickets as usual. Recommendations with a verified total show **Book this…**.
+2. Press it and authorize. You authorize a specific option and a maximum payable amount.
+3. Nawa selects the seats and goes through checkout in its own browser window, which uses a persistent profile in
+   `profile\`. If the site asks you to log in, or when the card form or a verification code appears, Nawa pauses and
+   shows **Your turn**. Act in the Nawa browser window, then press **Done**. While paused, Nawa takes no screenshots and
+   calls no model. Nawa never types passwords, card numbers or codes, and it cannot press Pay.
+4. If the payable total is higher than what you authorized, Nawa stops before payment and asks again.
+5. After payment, Nawa reads the site's confirmation itself. It shows the booking reference and saves the confirmation
+   page and any downloaded tickets to `tickets\`. It also offers Add to calendar (.ics), Copy, Share and WhatsApp.
+
+Purchases need the native run (`.\run-native.ps1`), because Docker has no browser window you can use.
+Model spend is also appended to `ledger\spend.jsonl`, which is kept outside the database. Resetting `data\nawa.db`
+therefore does not reset spend accounting.

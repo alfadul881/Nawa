@@ -62,7 +62,20 @@ class Settings:
     # "chrome" = installed Google Chrome (native Windows runs). Empty = Playwright default.
     browser_channel: str = field(default_factory=lambda: _env("NAWA_BROWSER_CHANNEL", "chromium"))
     llm_provider: str = field(default_factory=lambda: _env("NAWA_LLM_PROVIDER", "anthropic"))
+    # Checkout runs in a persistent browser profile so the customer's own site logins survive between purchases.
+    # It lives outside data/ so resetting Nawa's database does not log the customer out.
+    profile_dir: Path = field(default_factory=lambda: Path(_env("NAWA_PROFILE_DIR", "profile")))
+    # Confirmation pages, tickets and downloads from authorized purchases (local only).
+    tickets_dir: Path = field(default_factory=lambda: Path(_env("NAWA_TICKETS_DIR", "tickets")))
+    # Append-only spend ledger, kept OUTSIDE the database so a database reset never resets financial accounting.
+    spend_ledger: Path = field(default_factory=lambda: Path(_env("NAWA_SPEND_LEDGER", "ledger/spend.jsonl")))
+    # How long Nawa waits for the customer during a secure takeover (login/payment/OTP).
+    takeover_timeout_s: int = field(default_factory=lambda: int(_env("NAWA_TAKEOVER_TIMEOUT_S", "900")))
+    # Purchases need a browser window the customer can see and type into (native run, not Docker).
+    takeover_visible: bool = field(default_factory=lambda: _bool("NAWA_TAKEOVER_VISIBLE",
+                                                                  not _bool("NAWA_HEADLESS", True) and not os.path.exists("/.dockerenv")))
 
 
 settings = Settings()
-settings.data_dir.mkdir(parents=True, exist_ok=True)
+for _d in (settings.data_dir, settings.tickets_dir, settings.spend_ledger.parent):
+    _d.mkdir(parents=True, exist_ok=True)

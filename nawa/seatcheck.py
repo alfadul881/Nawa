@@ -75,7 +75,7 @@ async def _price_lines(page) -> list[str]:
     return out[:25]
 
 
-async def check_seats_total(page, seats: list[str], settle) -> dict:
+async def check_seats_total(page, seats: list[str], settle, release: bool = True) -> dict:
     """seats like ['E8','E9','E10']. Returns selection verification, price lines and release verification."""
     report: dict = {"requested": seats}
     for _ in range(2):
@@ -137,6 +137,10 @@ async def check_seats_total(page, seats: list[str], settle) -> dict:
     report["price_summary_before"] = before_price
     report["price_summary"] = await _price_lines(page)
     report["fees_included"] = (any(INCL_RE.search(l) for l in report["price_summary"]) or None) if report["selection_verified"] else None
+    if not release:  # authorized purchase: keep the verified selection for checkout
+        report["ok"] = report["selection_verified"]
+        report["kept_selected"] = report["selection_verified"]
+        return report
     # Release: click our seats that are still selected, re-read, repeat until none of them stays selected.
     cur = d2.get("index") or cur
     left = [x for x in report["selected_after_click"] if x in seats]

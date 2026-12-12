@@ -131,6 +131,44 @@ TOOLS = [
     }),
 ]
 
+TX_TOOLS = [
+    _tool("select_seats", "AUTHORIZED PURCHASE ONLY. Select exactly these seats for checkout and keep them selected. Verifies the "
+          "selection on the live map and reads the price summary (same mechanics as check_seats_total, without release).", {
+              "seats": {"type": "array", "items": {"type": "string"}, "description": "Row+number labels, e.g. ['E8','E9','E10']."}}),
+    _tool("request_takeover", "Hand the browser to the customer for a step only they may do: logging in, entering card details "
+          "and pressing Pay, or an OTP/3-D Secure code. Nawa pauses (no screenshots, no model) until the customer says they "
+          "are done, then you continue on the same page.", {
+              "reason": {"type": "string", "enum": ["login", "payment", "otp", "other"]},
+              "instructions": {"type": "string", "description": "One or two short sentences telling the customer exactly what to do in the Nawa browser window."},
+              "amount_shown": {"type": "string", "description": "For reason=payment: the payable total exactly as shown on the page now, e.g. '105.00'. Else empty."}}),
+    _tool("save_confirmation", "Save the booking confirmation / e-ticket page (full-page image + text) and any downloaded tickets "
+          "to the customer's tickets folder. Call on the confirmation page and on any ticket/QR page.", {
+              "label": {"type": "string", "description": "Short name, e.g. 'confirmation' or 'ticket'."}}),
+]
+
+TX_RULES = """
+
+AUTHORIZED PURCHASE MODE (the customer explicitly authorized THIS transaction; do not ask again unless terms change):
+- Open the authorized session. Select exactly the authorized seats with select_seats (if they were taken, pick the closest
+  equivalent adjacent block in the same zone and price and record kind=change; if none, record kind=change and finish).
+- Choose the authorized ticket type/quantity and proceed through checkout steps (continue, proceed to payment, accept
+  booking terms needed for the purchase). Apply a discount/promo only if the authorization names it.
+- If the site asks the customer to log in or sign up: request_takeover(reason=login). Never type passwords.
+- When the payment form (card fields, Apple Pay, payment gateway) appears: record kind=checkout_total with the itemized
+  amounts exactly as shown, then request_takeover(reason=payment, amount_shown=<payable total>). You never press Pay.
+  If the payable total is higher than the authorized amount, do NOT request payment: record kind=change and finish.
+- After the customer returns: read the page. If an OTP/3-D Secure step is showing, request_takeover(reason=otp).
+- Verify the outcome yourself from the site: booking/confirmation number, film, cinema, date/time, seats, amount paid.
+  Record kind=booking with details as key=value pairs including reference=, cinema=, film=, start=YYYY-MM-DDTHH:MM,
+  seats=, paid=. Call save_confirmation on the confirmation page; open "view ticket"/"my bookings" if it shows the QR or
+  e-ticket and save that too. If payment failed or was not completed, record kind=payment_failed with the evidence.
+- Never claim a purchase without a confirmation/reference shown by the site."""
+
+
+def _amount(v) -> float | None:
+    m = re.search(r"\d[\d,]*(?:\.\d+)?", str(v or ""))
+    return float(m.group(0).replace(",", "")) if m else None
+
 
 def _clean(v) -> str:
     """Strip tool-call markup that occasionally leaks into string arguments."""
@@ -148,6 +186,9 @@ class Task:
     context: str = ""
     category: str = ""
     siblings: list[str] = field(default_factory=list)  # titles of tasks handled by parallel workers
+    mode: str = "research"  # "transaction" = authorized purchase (checkout tools, persistent profile, takeover)
+    authorized_total: float | None = None  # the payable amount the customer authorized
+    timeout_s: int = 0
 
 
 @dataclass
@@ -181,6 +222,10 @@ class Worker:
         self.loaded_domains: set[str] = set()
         self.data_outputs: list[str] = []
         self.last_out = ""
+        self.tx = task.mode == "transaction"
+        self.tools = TOOLS + TX_TOOLS if self.tx else TOOLS
+        self.system = WORKER_SYSTEM + TX_RULES if self.tx else WORKER_SYSTEM
+        self.saved_files: list[str] = []
 
     def emit(self, kind: str, **kw):
         self.run.emit(kind, worker=self.id, title=self.task.title, **kw)
@@ -189,8 +234,8 @@ class Worker:
     async def run_task(self) -> WorkerResult:
         t0 = time.time()
         try:
-            self.session = await hub.session()
-            await asyncio.wait_for(self._loop(), timeout=settings.worker_timeout_s)
+            self.session = await (hub.checkout_session() if self.tx else hub.session())
+            await asyncio.wait_for(self._loop(), timeout=self.task.timeout_s or settings.worker_timeout_s)
         except asyncio.TimeoutError:
             self.res.status = "partial" if self.res.findings else "failed"
             self.res.summary = self.res.summary or f"Stopped after the {settings.worker_timeout_s}s time limit."
@@ -284,8 +329,8 @@ class Worker:
             if self.want_image:
                 content.append({"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": jpeg_b64(jpeg)}})
                 self.want_image = False
-            res = await complete(run_id=self.run.id, purpose="worker_step", model=model, system=WORKER_SYSTEM,
-                                 messages=[{"role": "user", "content": content}], tools=TOOLS,
+            res = await complete(run_id=self.run.id, purpose="worker_step", model=model, system=self.system,
+                                 messages=[{"role": "user", "content": content}], tools=self.tools,
                                  effort="low", max_tokens=3000)
             self.res.cost_sar += res.cost_sar
             if not res.tool_calls:
@@ -296,7 +341,7 @@ class Worker:
             stale = False  # after the page changes, element ids from this snapshot are no longer trustworthy
             browser_actions = 0
             for call in res.tool_calls:
-                passive = call.name in ("record_finding", "note", "finish", "find_text", "look")
+                passive = call.name in ("record_finding", "note", "finish", "find_text", "look", "save_confirmation")
                 if passive or (not stale and browser_actions < 3):
                     url_before = s.page.url if s.page else ""
                     out = await self._execute(call.name, call.input, snap)
@@ -310,7 +355,7 @@ class Worker:
                 else:
                     out = "skipped: the page changed after your previous action; re-read the new page first"
                 short = json.dumps(call.input, ensure_ascii=False)[:160]
-                if call.name in ("read_seat_map", "find_text", "search_web", "get_images", "check_seats_total") and len(str(out)) > 600:
+                if call.name in ("read_seat_map", "find_text", "search_web", "get_images", "check_seats_total", "select_seats") and len(str(out)) > 600:
                     # Data tools: the full result goes to the next prompt (the log keeps a short version).
                     self.data_outputs.append(f"{call.name} {short}:\n{str(out)[:5000]}")
                 self.log.append(f"[{step}] {call.name} {short} -> {str(out)[:600]}")
@@ -331,9 +376,9 @@ class Worker:
                   "with an honest status, a summary of what you verified and what you tried, and procedural lessons.\n\n" +
                   self._prompt(snap, step))
         try:
-            res = await complete(run_id=self.run.id, purpose="worker_wrapup", model=settings.model_worker, system=WORKER_SYSTEM,
+            res = await complete(run_id=self.run.id, purpose="worker_wrapup", model=settings.model_worker, system=self.system,
                                  messages=[{"role": "user", "content": prompt}],
-                                 tools=[t for t in TOOLS if t["name"] in ("record_finding", "finish", "note")],
+                                 tools=[t for t in self.tools if t["name"] in ("record_finding", "finish", "note")],
                                  effort="low", max_tokens=3000)
             self.res.cost_sar += res.cost_sar
             for call in res.tool_calls:
@@ -345,6 +390,64 @@ class Worker:
         if not self.res.summary:
             self.res.status = "partial" if self.res.findings else "failed"
             self.res.summary = "Step limit reached. Notes: " + " | ".join(self.notes[-5:])
+
+    async def _takeover(self, a: dict) -> str:
+        reason = a.get("reason", "other")
+        if not settings.takeover_visible:
+            return ("TAKEOVER NOT POSSIBLE: this Nawa instance has no browser window the customer can use (Docker/headless). "
+                    "Record kind=blocked explaining that purchases need the native run, then finish.")
+        if reason == "payment":
+            shown = _amount(a.get("amount_shown", ""))
+            auth = self.task.authorized_total
+            if shown is None:
+                return "REFUSED: give amount_shown (the payable total exactly as on the page) before payment."
+            if auth is not None and shown > auth + 0.005:
+                return (f"REFUSED: the payable total {shown:.2f} is higher than the authorized {auth:.2f}. Record kind=change "
+                        "with the evidence and finish; the customer must re-authorize.")
+        self.takeovers = getattr(self, "takeovers", {})
+        self.takeovers[reason] = self.takeovers.get(reason, 0) + 1
+        if self.takeovers[reason] > 2:
+            return (f"REFUSED: the {reason} step was already handed to the customer twice. Record what the page shows "
+                    "and finish with status=partial.")
+        what = {"login": "Log in to the site", "payment": "Enter your card details and press Pay",
+                "otp": "Enter the verification code (OTP)"}.get(reason, "Complete this step")
+        info = {"worker": self.id, "reason": reason, "what": what,
+                "instructions": _clean(a.get("instructions", ""))[:300], "amount": a.get("amount_shown", ""),
+                "site": domain_of(self.session.page.url) if self.session.page else ""}
+        await self.session.unmask()
+        if self.session.page:
+            try:
+                await self.session.page.bring_to_front()
+            except Exception:
+                pass
+        log.info("run=%s %s takeover start reason=%s", self.run.id, self.id, reason)
+        ans = await self.run.wait_for_customer(info, settings.takeover_timeout_s)
+        log.info("run=%s %s takeover end done=%s", self.run.id, self.id, ans.get("done"))
+        if self.run.cancelled:
+            raise asyncio.CancelledError()
+        await self.session.settle(4)
+        if not ans.get("done"):
+            return (f"The customer did not complete the {reason} step ({ans.get('note', '')}). Do not retry it. Record what "
+                    "happened (kind=payment_failed if this was payment) and finish with status=partial.")
+        note = f" Customer note: {ans['note']}" if ans.get("note") else ""
+        return (f"The customer says the {reason} step is done.{note} Read the page now and continue; verify the outcome "
+                "from what the site shows.")
+
+    async def _save_confirmation(self, label: str) -> str:
+        p = await self.session.ensure_page()
+        base = f"{self.run.id}-{re.sub(r'[^a-z0-9]+', '-', label.lower())[:30] or 'page'}-{len(self.saved_files) + 1}"
+        img = settings.tickets_dir / f"{base}.png"
+        txt = settings.tickets_dir / f"{base}.txt"
+        await self.session.blur_sensitive()
+        await p.screenshot(path=str(img), full_page=True)
+        text = await p.evaluate("() => document.body.innerText")
+        txt.write_text(f"URL: {p.url}\nSaved: {time.strftime('%Y-%m-%d %H:%M')}\n\n{text}", encoding="utf-8")
+        self.saved_files += [img.name, txt.name]
+        for d in getattr(self.session, "downloads", []):
+            if d not in self.saved_files:
+                self.saved_files.append(d)
+        self.emit("saved", files=list(self.saved_files))
+        return f"Saved {img.name} and {txt.name}. Downloads so far: {getattr(self.session, 'downloads', [])}"
 
     def _update_stuck(self, calls):
         sig = ";".join(f"{c.name}{json.dumps(c.input, sort_keys=True)}" for c in calls if c.name not in ("note", "record_finding"))
@@ -382,7 +485,7 @@ class Worker:
                                 "inside them may need changing; content must be re-verified):\n" + "\n".join(f"- {u}" for u in urls))
             ls = store.lessons_for(d)
             if ls:
-                lessons_txt = "\nPREVIOUSLY LEARNED ABOUT " + d + " (may be outdated; verify):\n" + "\n".join(f"- {x['lesson']}" for x in ls)
+                lessons_txt += "\nPREVIOUSLY LEARNED ABOUT " + d + " (may be outdated; verify):\n" + "\n".join(f"- {x['lesson']}" for x in ls)
                 self.supplied_lessons.update(f"{d}|{x['lesson']}" for x in ls)
         findings = "\n".join(f"- [{f['kind']}] {f['summary']}" for f in self.res.findings[-25:]) or "(none yet)"
         notes = "\n".join(f"- {n}" for n in self.notes[-10:]) or "(none)"
@@ -520,6 +623,19 @@ class Worker:
                     rep["auto_finding"] = "recorded (kind=seats_total). Also record the session (cinema, date, time, format) if not yet recorded."
                 out = json.dumps(rep, ensure_ascii=False)[:5000]
                 self.emit("tool_output", tool=name, output=out)
+            elif name in ("select_seats", "request_takeover", "save_confirmation") and not self.tx:
+                out = "This tool is only available in an authorized purchase."
+            elif name == "select_seats":
+                self.emit("action", text=f"Selecting seats {', '.join(a['seats'])}")
+                from .seatcheck import check_seats_total
+                rep = await check_seats_total(await s.ensure_page(), [str(x).upper().replace(" ", "") for x in a["seats"]],
+                                              s.settle, release=False)
+                out = json.dumps(rep, ensure_ascii=False)[:5000]
+                self.emit("tool_output", tool=name, output=out)
+            elif name == "request_takeover":
+                out = await self._takeover(a)
+            elif name == "save_confirmation":
+                out = await self._save_confirmation(a.get("label") or "confirmation")
             elif name == "get_images":
                 imgs = await s.ensure_page()
                 data = await imgs.evaluate("""() => {

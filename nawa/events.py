@@ -19,6 +19,30 @@ class Run:
         self.started = time.time()
         self.screens: dict[str, bytes] = {}  # worker_id -> latest viewport jpeg (live view)
         self.task: asyncio.Task | None = None
+        # Secure customer takeover: while set, Nawa takes no screenshots, calls no model and touches no page.
+        self.takeover: dict | None = None
+        self._resume: asyncio.Future | None = None
+
+    async def wait_for_customer(self, info: dict, timeout_s: float) -> dict:
+        """Pause until the customer says they finished (or cancelled) the sensitive step in the visible browser."""
+        self.takeover = info
+        self._resume = asyncio.get_running_loop().create_future()
+        self.screens.clear()
+        self.emit("takeover", **info)
+        try:
+            return await asyncio.wait_for(self._resume, timeout=timeout_s)
+        except asyncio.TimeoutError:
+            return {"done": False, "note": "no answer from the customer in time"}
+        finally:
+            self.takeover = None
+            self._resume = None
+            self.emit("takeover_end")
+
+    def resume(self, done: bool, note: str = "") -> bool:
+        if self._resume is None or self._resume.done():
+            return False
+        self._resume.set_result({"done": done, "note": note[:300]})
+        return True
 
     def emit(self, type_: str, **data: Any) -> None:
         ev = {"type": type_, "t": round(time.time() - self.started, 2), **data}
@@ -35,6 +59,8 @@ class Run:
 
     def cancel(self) -> None:
         self.cancelled = True
+        if self._resume is not None and not self._resume.done():
+            self._resume.set_result({"done": False, "note": "stopped"})
         if self.task and not self.task.done():
             self.task.cancel()
 

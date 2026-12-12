@@ -45,3 +45,7 @@ aside form{display:flex;gap:4px}aside input{min-width:0;flex:1}
 .modal-actions{display:flex;gap:8px;justify-content:flex-end}.modal-actions button{padding:6px 14px;border-radius:8px;border:1px solid var(--line);cursor:pointer}
 .zoom{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:20}.zoom img{max-width:96vw;max-height:92vh}
 @media (max-width:600px){.worker img{width:96px;height:64px}.bubble{max-width:92%}}
+
+.takeover{border:2px solid #d9a400;background:#fff8e1;border-radius:10px;padding:10px 12px;margin:8px 0;color:#222}
+.takeover .row{margin-top:8px;display:flex;gap:8px}
+.card.booking{border:2px solid #2a8a3a;max-width:520px}

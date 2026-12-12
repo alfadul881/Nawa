@@ -14,6 +14,9 @@
     return r;
   };
   const clean = (t) => (t || '').replace(/\s+/g, ' ').trim();
+  // Ids from earlier snapshots must not survive on elements that are now hidden (single-page checkouts keep old
+  // steps in the DOM): a stale duplicate id would make a click land on an invisible earlier step.
+  document.querySelectorAll('[data-nawa-id]').forEach((e) => e.removeAttribute('data-nawa-id'));
   const isSensitive = (el) => {
     if (el.type === 'password') return true;
     const ac = el.getAttribute && (el.getAttribute('autocomplete') || '');

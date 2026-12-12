@@ -1,0 +1,36 @@
+<!doctype html><html><head><title>TestCine booking (synthetic)</title>
+<style>.seat{display:inline-block;width:22px;height:22px;margin:2px;cursor:pointer}</style></head><body>
+<h1>TestCine Jeddah · Doomsday · Thu 17 Dec 20:45</h1>
+<div id="step-seats">
+  <div id="legend"><span><i style="display:inline-block;width:14px;height:14px;background:#3a3"></i>Available</span>
+  <span><i style="display:inline-block;width:14px;height:14px;background:#999"></i>Sold</span>
+  <span><i style="display:inline-block;width:14px;height:14px;background:#d22"></i>Selected</span></div>
+  <div id="map"></div>
+  <div id="tot">Grand Total 0.00</div>
+  <button id="cont" onclick="toLogin()">Continue</button>
+</div>
+<div id="step-login" hidden><h2>Sign in to continue</h2>
+  <label>Email <input id="em" type="email"></label> <label>Password <input id="pw" type="password"></label>
+  <button onclick="if(document.getElementById('pw').value){show('step-pay')}">Sign in</button></div>
+<div id="step-pay" hidden><h2>Payment</h2><div id="sum"></div>
+  <label>Card number <input id="cc" name="cardnumber" autocomplete="cc-number"></label>
+  <label>CVV <input id="cvv" name="cvv"></label>
+  <button id="pay" onclick="if(document.getElementById('cc').value.length>=12){show('step-otp')}">Pay</button></div>
+<div id="step-otp" hidden><h2>Verification</h2><label>OTP <input id="otp" name="otp" autocomplete="one-time-code"></label>
+  <button onclick="if(document.getElementById('otp').value){confirmBooking()}">Submit</button></div>
+<div id="step-done" hidden><h2>Booking confirmed</h2><div id="conf"></div>
+  <a id="dl" download="ticket-NW48213.txt" href="data:text/plain,TICKET%20NW48213">Download ticket</a></div>
+<script>
+const P = 35, F = 0; let sel = [];
+const map = document.getElementById('map');
+['E', 'F'].forEach(r => { const row = document.createElement('div'); row.innerHTML = '<b>' + r + '</b> ';
+  for (let i = 1; i <= 10; i++) { const e = document.createElement('div'); const sold = r === 'E' && [3, 4].includes(i);
+    e.className = 'seat ' + (sold ? 'sold' : 'available'); e.dataset.seat = r + i; e.style.background = sold ? '#999' : '#3a3';
+    if (!sold) e.onclick = () => { const k = r + i; const on = sel.includes(k); sel = on ? sel.filter(x => x !== k) : [...sel, k];
+      e.style.background = on ? '#3a3' : '#d22'; e.className = 'seat ' + (on ? 'available' : 'selected');
+      document.getElementById('tot').textContent = 'Grand Total ' + (sel.length * P + F).toFixed(2); };
+    row.appendChild(e); } map.appendChild(row); });
+function show(id) { for (const d of document.querySelectorAll('[id^=step-]')) d.hidden = d.id !== id; }
+function toLogin() { if (!sel.length) return; document.getElementById('sum').textContent = 'Tickets ' + sel.join(', ') + ' · Total to pay SAR ' + (sel.length * P + F).toFixed(2); show('step-login'); }
+function confirmBooking() { document.getElementById('conf').textContent = 'Booking reference NW48213 · Seats ' + sel.join(', ') + ' · Paid SAR ' + (sel.length * P + F).toFixed(2); show('step-done'); }
+</script></body></html>

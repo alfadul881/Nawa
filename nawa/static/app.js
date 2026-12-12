@@ -67,6 +67,9 @@ function follow(runId) {
       case 'finding': { const li = document.createElement('li'); li.textContent = ev.finding.summary; li.dir = 'auto'; $('.findings', W(ev.worker, ev.title)).appendChild(li); break; }
       case 'worker_done': { const s = $('.w-status', W(ev.worker, ev.title)); s.textContent = ev.status; s.className = 'w-status st-' + ev.status;
         $('.w-act', W(ev.worker)).textContent = ev.error ? ('⚠ ' + ev.error) : (ev.summary || ''); break; }
+      case 'takeover': showTakeover(ev, runId, box); break;
+      case 'takeover_end': { const t = $('.takeover', box); if (t) t.remove(); break; }
+      case 'saved': $('.w-act', W(ev.worker)).textContent = 'Saved: ' + ev.files.join(', '); break;
       case 'memory': break;
       case 'final': renderFinal(ev, runId); break;
       case 'metrics': { const d = document.createElement('div'); d.className = 'metrics';
@@ -82,8 +85,42 @@ function follow(runId) {
 
 function finish() { currentRun = null; $('#stop').hidden = true; $('#send').hidden = false; }
 
+function showTakeover(ev, runId, box) {
+  // Secure takeover: the customer acts in the Nawa browser window. Nawa is paused: no screenshots, no AI.
+  const t = document.createElement('div'); t.className = 'takeover'; t.dir = 'auto';
+  t.innerHTML = `<b>Your turn: ${esc(ev.what)}</b>${ev.site ? ' on ' + esc(ev.site) : ''}${ev.amount ? ' · amount shown: <b>' + esc(ev.amount) + '</b>' : ''}
+    <div>${esc(ev.instructions || '')}</div>
+    <div class="muted">Use the Nawa browser window on this computer. Nawa is paused and sees nothing until you press Done.
+    Never type card details or codes into this chat.</div>
+    <div class="row"><button class="primary t-done">Done</button><button class="t-cancel">I didn't finish</button></div>`;
+  const send = (done) => fetch(`/api/runs/${runId}/resume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done }) });
+  $('.t-done', t).onclick = () => send(true);
+  $('.t-cancel', t).onclick = () => send(false);
+  box.querySelectorAll('.worker img').forEach((i) => { i.removeAttribute('src'); });
+  box.appendChild(t);
+}
+
+function renderBooking(b, runId) {
+  const c = document.createElement('div'); c.className = 'card booking'; c.dir = 'auto';
+  const files = (b.files || []).map((f) => `<a href="/api/tickets/${encodeURIComponent(f)}" target="_blank">${esc(f)}</a>`).join(' · ');
+  c.innerHTML = `<span class="badge v">confirmed by the site</span>
+    <div class="t">${esc(b.film || '')} · ${esc(b.cinema || '')}</div>
+    <div class="meta">${esc((b.start || '').replace('T', ' '))} · seats ${esc(b.seats || '')}</div>
+    <div class="p">Reference ${esc(b.reference)} · paid ${esc(b.paid || '')}</div>
+    ${files ? `<div class="meta">Tickets: ${files}</div>` : ''}
+    <div class="row">${b.start ? `<a class="btn" href="/api/runs/${runId}/calendar.ics">Add to calendar</a>` : ''}
+    <button class="copy">Copy</button><button class="share">Share</button>
+    <a class="btn wa" target="_blank" rel="noopener">WhatsApp</a></div>`;
+  const text = `🎬 ${b.film || ''}\n📍 ${b.cinema || ''}\n🕒 ${(b.start || '').replace('T', ' ')}\n💺 ${b.seats || ''}\n🎟 Ref ${b.reference}`;
+  $('.copy', c).onclick = () => navigator.clipboard.writeText(text);
+  $('.share', c).onclick = () => navigator.share ? navigator.share({ title: b.film || 'Movie', text }) : navigator.clipboard.writeText(text);
+  $('.wa', c).href = 'https://wa.me/?text=' + encodeURIComponent(text);
+  chat.appendChild(c);
+}
+
 function renderFinal(ev, runId) {
   addMsg('assistant', ev.message || '');
+  if (ev.booking) renderBooking(ev.booking, runId);
   const recs = ev.recommendations || [];
   if (recs.length) {
     const g = document.createElement('div'); g.className = 'cards';
@@ -95,7 +132,7 @@ function renderFinal(ev, runId) {
         <div class="p">${esc(r.price)}</div><div>${esc(r.details)}</div><div class="meta">${esc(r.why)}</div>
         <div class="row">${r.url ? `<a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener">Open</a>` : ''}
         <button class="copy">Copy</button><button class="share">Share</button>
-        ${ev.purchase_offer && ev.purchase_offer.available ? '<button class="primary book">Book this…</button>' : ''}</div>`;
+        ${ev.purchase_offer && ev.purchase_offer.available && r.verified && r.total_amount > 0 ? '<button class="primary book">Book this…</button>' : ''}</div>`;
       const text = `${r.title}\n${r.provider} · ${r.when}\n${r.price}\n${r.details}\n${r.url}`;
       $('.copy', c).onclick = () => navigator.clipboard.writeText(text);
       $('.share', c).onclick = () => navigator.share ? navigator.share({ title: r.title, text, url: r.url || undefined }) : navigator.clipboard.writeText(text);
@@ -115,12 +152,13 @@ function renderFinal(ev, runId) {
 }
 
 function authorize(rec) {
-  $('#modal-body').innerHTML = `<p><b>${esc(rec.provider)}</b><br>${esc(rec.title)}<br>${esc(rec.when)}<br>${esc(rec.details)}<br><b>${esc(rec.price)}</b></p>`;
+  $('#modal-body').innerHTML = `<p><b>${esc(rec.provider)}</b><br>${esc(rec.title)}<br>${esc(rec.when)}<br>${esc(rec.details)}<br><b>${esc(rec.price)}</b></p>
+    <p>You authorize a payment of up to <b>${esc(String(rec.total_amount))}</b>. If the price or terms change, Nawa stops and asks again.</p>`;
   $('#modal').hidden = false;
   $('#modal-cancel').onclick = () => { $('#modal').hidden = true; };
   $('#modal-ok').onclick = async () => {
     $('#modal').hidden = true;
-    addMsg('user', `✅ Authorized: ${rec.title} (${rec.price})`);
+    addMsg('user', `✅ Authorized: ${rec.title} (up to ${rec.total_amount})`);
     const r = await fetch('/api/authorize', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ conversation_id: cid, option: rec, request_text: lastRequest, confirm: true }) });
     follow((await r.json()).run_id);
