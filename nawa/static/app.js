@@ -55,12 +55,13 @@ $('#live-control').onclick = async () => {
 async function send(text) {
   lastRequest = text;
   addMsg('user', text);
+  if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
   const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversation_id: cid, text }) });
   if (!r.ok) { addMsg('assistant', 'Could not reach Nawa server.'); return; }
   follow((await r.json()).run_id);
 }
 
-function follow(runId) {
+function follow(runId, replay = false) {
   currentRun = runId;
   $('#stop').hidden = false; $('#send').hidden = true;
   const box = progressBox();
@@ -112,12 +113,12 @@ function follow(runId) {
         const s = $('.w-status', W(ev.worker, ev.title)); s.textContent = FRIENDLY[ev.status] || ev.status; s.className = 'w-status st-' + ev.status;
         const act = $('.w-act', W(ev.worker)); act.textContent = ev.error ? ('⚠ ' + ev.error) : (ev.summary || ''); break; }
       case 'interim': interims.push(...renderFinal(ev, runId, true)); break;
-      case 'authorize_request': setTimeout(() => authorize(ev.option), 300); break;
+      case 'authorize_request': if (!replay) setTimeout(() => authorize(ev.option), 300); break;
       case 'takeover': showTakeover(ev, runId, box); setStatus(ev.reason === 'control' ? 'You have the browser' : 'Your turn: ' + ev.what); break;
       case 'takeover_end': { const t = $('.takeover', box); if (t) t.remove(); closeSecureBrowser(); setStatus('Carrying on…'); break; }
       case 'saved': $('.w-act', W(ev.worker)).textContent = 'Saved: ' + ev.files.join(', '); break;
       case 'memory': break;
-      case 'final': interims.forEach((e) => e.remove()); interims = []; renderFinal(ev, runId); break;
+      case 'final': interims.forEach((e) => e.remove()); interims = []; renderFinal(ev, runId); notify(ev); break;
       case 'metrics': { const d = document.createElement('div'); d.className = 'metrics dev-only';
         d.textContent = `${ev.duration_s}s · est. ${ev.cost_sar_estimated.toFixed(3)} SAR · `;
         const a = document.createElement('a'); a.href = `/api/runs/${runId}/diagnostics`; a.target = '_blank'; a.textContent = 'diagnostics'; d.appendChild(a);
@@ -131,6 +132,27 @@ function follow(runId) {
     scroll();
   };
   es.onerror = () => { es.close(); clearInterval(clock); finish(); };
+}
+
+function notify(ev) {
+  // The customer may have switched apps or locked the phone while Nawa worked: tell them the answer is ready.
+  if (!document.hidden || !window.Notification || Notification.permission !== 'granted') return;
+  const body = String(ev.message || '').replace(/\*\*/g, '').slice(0, 140);
+  navigator.serviceWorker && navigator.serviceWorker.ready
+    ? navigator.serviceWorker.ready.then((r) => r.showNotification('Nawa', { body, icon: '/static/icon-192.png', tag: 'nawa' }))
+    : new Notification('Nawa', { body });
+}
+
+// Reopened app: show the conversation's runs (results that finished while the app was closed, or a run still working).
+async function restore() {
+  try {
+    const runs = await (await fetch(`/api/conversations/${cid}/runs`)).json();
+    for (const r of runs) {
+      addMsg('user', r.request); lastRequest = r.request;
+      await new Promise((ok) => { follow(r.run_id, true); const t = setInterval(() => { if (currentRun !== r.run_id || !r.done) { clearInterval(t); ok(); } }, 150); });
+    }
+    return runs.length;
+  } catch (e) { return 0; }
 }
 
 function finish() { currentRun = null; $('#stop').hidden = true; $('#send').hidden = false; }
@@ -317,7 +339,8 @@ const devOn = () => localStorage.getItem('nawaDev') === '1';
 document.body.classList.toggle('dev', devOn());
 $('#dev-on').checked = devOn();
 $('#dev-on').onchange = (e) => { localStorage.setItem('nawaDev', e.target.checked ? '1' : '0'); document.body.classList.toggle('dev', e.target.checked); };
-greet();
+restore().then((n) => { if (!n) greet(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
 fetch('/api/health').then((r) => r.json()).then((h) => {
   live.canControl = !!h.can_take_control; live.remote = !!h.remote_takeover;
   if (!h.llm_key_configured) addMsg('assistant', '⚠ No model API key configured (ANTHROPIC_API_KEY in .env). I can’t think until it’s set.');

@@ -1,0 +1,14 @@
+{
+  "name": "Nawa · نوى",
+  "short_name": "Nawa",
+  "description": "Your personal assistant for Saudi Arabia: movies, tickets, plans.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f6f4ef",
+  "theme_color": "#0f3d3e",
+  "icons": [
+    {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}

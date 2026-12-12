@@ -48,6 +48,19 @@ def index():
     return FileResponse(STATIC / "index.html")
 
 
+@app.get("/sw.js")
+def service_worker():
+    # Served from the root so the PWA's service worker controls the whole app.
+    return FileResponse(STATIC / "sw.js", media_type="application/javascript")
+
+
+@app.get("/api/conversations/{cid}/runs")
+def conversation_runs(cid: str):
+    # Lets a reopened app (PWA closed while Nawa worked) show the conversation and results it missed.
+    return [{"run_id": r.id, "request": r.request, "done": r.done, "started": r.started}
+            for r in sorted(RUNS.values(), key=lambda r: r.started) if r.conversation_id == cid]
+
+
 @app.get("/api/health")
 def health():
     return {"ok": True, "llm_key_configured": bool(os.environ.get("ANTHROPIC_API_KEY")),
