@@ -15,7 +15,7 @@ Sections from "Status: milestone 1" downward are the earlier history; this secti
 | Secure in-app takeover (login/payment/OTP in a streamed browser inside the app; no PC window) | Tested offline (full purchase through it); Take control verified on real sites | test_purchase_with_secure_in_app_browser; ux3 |
 | Failure classification (dns/network/protocol/timeout/server/denied/human_check) + recovery ladder (Firefox, mobile web, direct retrieval) + learned routes | Tested against real service | ux3/ux4 VOX recovered via mobile/firefox |
 | Root-cause diagnosis tool | Run on real sites | acceptance/diag-vox-scene.md |
-| VOX showtimes from the public server-rendered movie page (no browser, no model) | Tested offline; page structure verified on real site | public-data-vox.md; ux5 (see below) |
+| VOX showtimes from the public server-rendered movie page (no browser, no model) | Tested offline; page structure verified on real site; **did not run in ux5** (see defects) | public-data-vox.md, ux5 |
 | Guided mode for sites that refuse automation (customer taps, Nawa reads the screen and guides, saves confirmation) | Tested offline; homepages load for Scene and VOX on real PC | guided-smoke.md |
 | Muvi: Jeddah sessions + seat maps (after removing the forced Accept-Language header) | Tested against real service | ux4 |
 | Discounts: chain/bank offers found (meem×Scene BOGO, Riyad×VOX, Al Rajhi), BOGO arithmetic, eligibility caveats | Tested against real service | ux3/ux4 |
@@ -23,7 +23,28 @@ Sections from "Status: milestone 1" downward are the earlier history; this secti
 | Encrypted per-customer browser profiles (isolation, idle sealing with Fernet, 30-day expiry, revoke) | Tested offline | test_customer_profiles_isolated_encrypted_revocable |
 | Spend ledger (append-only file, survives DB resets) + budget guards | Tested against real service | ledger/spend.jsonl on founder PC |
 
+## Last acceptance run: ux5 (2026-12-13, run e96bf93b60c3, commit 17f8dc6)
+- The ack came at 16 s, the early answer at 26 s, and the final answer at 143 s. Estimated cost 0.76 SAR.
+- **Empire:** 8:45 PM 2D, seats D7–D11 verified live, total 175 (tax and fees included on the seat page). Showtimes
+  were 6:00, 7:30 (Premiere, rows of 4), 8:45, 9:15 and 10:45 PM.
+- **VOX:** showtimes for Jeddah Park and Red Sea Mall after 6 PM. There are no seats or prices, because seat pages
+  are refused.
+- **Muvi:** no block of 5 seats together.
+- **Scene:** no data; the answer offered "Book on Scene Cinemas together".
+- **Offers:** Al Rajhi, Riyad and meem×Scene BOGO (caps unconfirmed).
+- The VOX booking page `/booking/<id>` gave no response to a plain request within 30 s (public-data-vox-booking.md),
+  so there is no public seat or price data for VOX.
+
 ## Known defects
+- **VOX adapter didn't run in ux5:** `_adapter_first` only runs when the learned route is `guided`. The founder's
+  store had learned `mobile` for ksa.voxcinemas.com in ux4, so VOX went through the browser path (108 s). Fix: run
+  the adapter whenever it applies, whatever the learned route. For the same reason, no "Book on VOX together" button
+  appeared.
+- **Profile migration on Windows:** the legacy single-profile check looks for `profile/Default`, which matches
+  `profile/default` case-insensitively on Windows, so the migration is skipped and old sign-ins are not carried
+  over. A tested fix (detect the legacy profile by its top-level "Local State" file; 27/27 offline tests pass) exists
+  as **local commit 271a7d1 on the founder's PC, not pushed**: code pushes from that PC need the founder's yes. On the
+  founder's PC the migration was already done by hand.
 - **Scene**: Cloudflare refuses automated browsers and every non-browser request (403). Nawa respects this, so it
   has no autonomous Scene data. Only guided mode is available, and no guided booking has been carried out yet.
 - **VOX**: Akamai refuses automated browsers after the first page, so seat maps, prices and checkout cannot be
@@ -56,9 +77,8 @@ Sections from "Status: milestone 1" downward are the earlier history; this secti
 7. Other Saudi cities.
 
 ## Expenditure (estimated, at list prices, 3.75 SAR/USD)
-- This implementation (experiment 001): **≈ 29.55 SAR of the 50 SAR allocation** by 2026-12-13 07:20 UTC,
-  according to the Nawa ledger on the founder's PC (spend.jsonl + DB, reconciled). That was before run ux5; see the
-  ux5 line below.
+- This implementation (experiment 001): **≈ 30.30 SAR of the 50 SAR allocation** after run ux5 (2026-12-13), according
+  to the Nawa ledger on the founder's PC (spend.jsonl + DB, reconciled). About 19.70 SAR of the allocation remains.
 - Largest items: Haiku web_search ≈ 9.8 SAR, Haiku worker steps ≈ 6.5 SAR, the rest planner/synthesis/escalation.
 - These are estimates, not provider-confirmed charges. Check the Anthropic Console for actual billing.
 - Outstanding financial commitments: **none**. No subscriptions, no auto-recharge, no hosting contract, and no cloud
