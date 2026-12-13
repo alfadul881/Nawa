@@ -50,7 +50,9 @@ def _fernet():
 def _migrate_legacy() -> None:
     """Before per-customer profiles, one profile lived directly in profile_dir: it becomes the 'default' customer's."""
     root = _root()
-    if (root / "Default").exists() and not (root / "default").exists():
+    # "Local State" marks a Chromium user-data-dir at the top level. Checking for "Default" vs "default" is wrong on
+    # case-insensitive filesystems (Windows), where Chromium's own Default subfolder satisfies both.
+    if (root / "Local State").exists():
         tmp = root.parent / (root.name + "-migrating")
         root.rename(tmp)
         root.mkdir(parents=True)
