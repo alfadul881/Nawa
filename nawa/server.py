@@ -225,11 +225,11 @@ async def guided_guide(gid: str):
 
 
 @app.post("/api/guided/{gid}/close")
-def guided_close(gid: str):
+async def guided_close(gid: str):
     from .guided import GUIDED
     g = GUIDED.pop(gid, None)
     if g:
-        g.close()
+        await g.aclose()
     return {"closed": True}
 
 

@@ -138,6 +138,16 @@ class GuidedBrowser:
         v = r.get("cssVisualViewport") or r.get("layoutViewport", {})
         return float(v.get("clientWidth", 1280)), float(v.get("clientHeight", 900))
 
+    async def aclose(self):
+        self.closed = True
+        try:
+            if self.ws:
+                await self.ws.close()
+        except Exception:
+            pass
+        if self.proc and self.proc.poll() is None:
+            self.proc.terminate()
+
     def close(self):
         self.closed = True
         try:
@@ -156,7 +166,8 @@ automated browsers, so the customer taps and Nawa advises). You see a screenshot
 say = ONE or two short sentences in the customer's language/dialect telling them exactly what to tap or check next to
 reach their goal (e.g. "اضغط على السبت 19 ثم 7:30م"), or what you see (showtimes, seat zones and prices, adjacent free
 seats, offers, totals and fees). Recommend specific seats when a seat map is visible (centered, together). Never ask
-them to type card details anywhere except the site's own payment form, never say you will click for them.
+them to type card details anywhere except the site's own payment form, never say you will click for them. For cookie
+banners, tell them to choose the option that declines non-essential cookies (e.g. "Reject"/"Necessary only") when offered.
 facts = list of facts visible on screen that matter to the goal (times, prices, seats, totals, fees, booking reference).
 stage = one of browsing, showtimes, seat_map, checkout, payment, confirmation, blocked."""
 
