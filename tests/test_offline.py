@@ -684,3 +684,35 @@ def test_customer_profiles_isolated_encrypted_revocable():
         assert not (settings.profile_dir / a).exists() and not (settings.profile_dir / f"{a}.sealed").exists()
         await hub.close()
     asyncio.run(go())
+
+
+def test_vox_showtimes_by_public_page_without_model_or_browser(monkeypatch):
+    from nawa.adapters import vox
+    from nawa.worker import Task, Worker
+    pages = {
+        "https://ksa.voxcinemas.com/": '<a href="/movies/zootopia-2">Z</a><a href="/movies/avengers-doomsday">A</a>',
+        "https://ksa.voxcinemas.com/movies/avengers-doomsday?d=20261219":
+            '<h3 class="highlight">Al Qasr Mall - Riyadh</h3><strong>Standard</strong><a class="action showtime" href="/booking/1-1">8:00pm</a>'
+            '<h3 class="highlight">Red Sea Mall - Jeddah</h3><strong>GOLD</strong><a class="action showtime" href="/booking/7-1">5:45pm</a>'
+            '<a class="action showtime" href="/booking/7-2">8:50pm</a><strong>Standard</strong><a class="action showtime" href="/booking/7-3">7:00pm</a>'}
+
+    async def fake_raw(url):
+        return pages.get(url, "")
+    monkeypatch.setattr(vox, "fetch_readable_raw", fake_raw)
+
+    async def no_model(*a, **k):
+        raise AssertionError("no model call expected")
+    llm.set_fake_provider(no_model)
+    run = Run("c9", "x")
+
+    async def go():
+        w = Worker(run, Task(title="VOX Jeddah", goal="Avengers: Doomsday showtimes Jeddah 2026-12-19 after 6 PM, 5 seats",
+                             start_url="https://ksa.voxcinemas.com/"), "w0")
+        r = await w.run_task()
+        await hub.close()
+        return r
+    r = asyncio.run(go())
+    llm.set_fake_provider(None)
+    texts = " | ".join(f["summary"] for f in r.findings)
+    assert "8:50pm" in texts and "7:00pm" in texts and "5:45pm" not in texts and "Riyadh" not in texts, texts
+    assert "ksa.voxcinemas.com" in run.guided_domains and r.status == "partial"

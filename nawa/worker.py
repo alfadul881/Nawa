@@ -345,6 +345,8 @@ class Worker:
     async def _loop(self):
         s = self.session
         learned = get_store().route_get(domain_of(self.task.start_url)) if self.task.start_url and not self.tx else ""
+        if learned == "guided" and await self._adapter_first():
+            return
         if learned == "guided":
             # Verified: this site refuses automated browsers. Never automate it; read listings by honest direct
             # retrieval if the site allows that, otherwise secondary sources. Booking happens in guided mode.
@@ -642,6 +644,48 @@ class Worker:
             if e["kind"] == "city":
                 return e["canonical"]
         return settings.home_city
+
+    async def _adapter_first(self) -> bool:
+        """Deterministic, model-free reading for sites with a validated public-data workflow (see nawa/adapters).
+        Returns True when it produced the task's answer."""
+        d = domain_of(self.task.start_url)
+        if d != "ksa.voxcinemas.com":
+            return False
+        from datetime import date as _date
+        from .adapters import vox
+        dates = sorted(set(re.findall(r"\b(20\d\d)-(\d\d)-(\d\d)\b", self.task.goal)))
+        if len(dates) != 1:
+            return False
+        day = _date(*map(int, dates[0]))
+        m = re.search(r"(?:after|from|>=)\s*(\d{1,2})(?::(\d\d))?\s*(pm|am)?", self.task.goal + " " + self.task.context, re.I)
+        after = ""
+        if m:
+            h = int(m.group(1)) % 12 + (12 if (m.group(3) or "pm").lower() == "pm" else 0)
+            after = f"{h:02d}:{m.group(2) or '00'}"
+        self.emit("action", text="Reading VOX showtimes")
+        r = await vox.showtimes(f"{self.task.goal} {self.task.context}", day, self._city(), after)
+        self.res.domains.append(d)
+        self.run.guided_domains = getattr(self.run, "guided_domains", set()) | {d}
+        if not r["sessions"]:
+            self.log.append(f"(system: VOX public showtimes: {r['error'] or 'no sessions in the requested window'} ({r['url']}).)")
+            return False
+        self.loaded_domains.add(d)
+        when = f"{day:%a %d %b %Y}"
+        by = {}
+        for x in r["sessions"]:
+            by.setdefault((x["cinema"], x["format"]), []).append(x)
+        for (cin, fmt), xs in by.items():
+            f = {"kind": "screening", "summary": f"VOX {cin} ({fmt}), {when}: " + ", ".join(x["time"] for x in xs),
+                 "details": "; ".join(f"{x['time']} booking={x['url']}" for x in xs) +
+                            "; seats/prices: not readable without a browser (VOX refuses automated browsers) - guided booking",
+                 "evidence": f"VOX movie page, plain public retrieval: {r['url']}", "url": xs[0]["url"],
+                 "image_url": "", "source": d, "verified_at": time.strftime("%Y-%m-%d %H:%M")}
+            self.res.findings.append(f)
+            self.emit("finding", finding=f)
+        self.res.status = "partial"
+        self.res.summary = (f"VOX showtimes read from the official movie page ({len(r['sessions'])} sessions in the window). "
+                            "Seat maps and prices need guided booking: VOX refuses automated browsers.")
+        return True
 
     async def _recover(self, url: str, cause: str) -> str:
         """The official site failed for a technical reason (not an access control): try other legitimate routes
