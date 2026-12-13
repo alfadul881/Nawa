@@ -1,0 +1,676 @@
+{
+ "when": "2026-12-13 10:01:38",
+ "platform": "Windows-11-10.0.26300-SP0",
+ "results": [
+  {
+   "url": "https://ksa.voxcinemas.com/",
+   "dns": {
+    "ok": true,
+    "ips": [
+     "2001:16a0:2:200e::d4d7:8a08",
+     "2001:16a0:2:200e::d4d7:8a11",
+     "2001:16a0:2:200e::d4d7:8a5b",
+     "23.218.225.16",
+     "23.218.225.9"
+    ],
+    "ms": 36
+   },
+   "tls": {
+    "ok": true,
+    "tcp_ms": 86,
+    "tls": "TLSv1.3",
+    "alpn": "h2",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "issuer": "DigiCert Inc",
+    "ms": 127
+   },
+   "http11_honest_ua": {
+    "ok": true,
+    "status": 200,
+    "headers": {
+     "content-type": "text/html;charset=UTF-8",
+     "server": "Apache",
+     "x-akamai-transformed": "9 32827 0 pmb=mRUM,2",
+     "set-cookie": "bm_sz",
+     "akamai-grn": "0.0d8ad7d4.1797145299.4c6bd15"
+    },
+    "title": "Latest Movies Playing in Cinema - Book Tickets Online | VOX Cinemas KSA",
+    "bytes": 135435,
+    "blocked_text": false,
+    "ms": 417
+   },
+   "http11_browser_ua": {
+    "ok": false,
+    "error": "TimeoutError('The read operation timed out')"
+   },
+   "curl_h2": {
+    "ok": false,
+    "out": "",
+    "error": "curl: option --http2: the installed libcurl version does not support this\ncurl: try 'curl --help' for more information",
+    "rc": 2
+   },
+   "curl_h1": {
+    "ok": true,
+    "out": "200 1.1 0.261234",
+    "error": "",
+    "rc": 0
+   },
+   "browsers": [
+    {
+     "route": "chromium/headless",
+     "ok": false,
+     "status": null,
+     "error": "Page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://ksa.voxcinemas.com/",
+     "headers": {},
+     "title": "",
+     "text_chars": 0,
+     "blocked_text": false,
+     "final_url": "about:blank",
+     "ms": 3410
+    },
+    {
+     "route": "chromium/chrome/headless",
+     "ok": false,
+     "status": null,
+     "error": "Page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://ksa.voxcinemas.com/",
+     "headers": {},
+     "title": "",
+     "text_chars": 0,
+     "blocked_text": false,
+     "final_url": "about:blank",
+     "ms": 712
+    },
+    {
+     "route": "chromium/chrome/headed",
+     "ok": true,
+     "status": 200,
+     "error": null,
+     "headers": {
+      "akamai-grn": "0.578ad7d4.1797145319.7ed66d5",
+      "content-type": "text/html;charset=UTF-8",
+      "server": "Apache",
+      "set-cookie": "AKA_A2",
+      "x-akamai-transformed": "9 32827 0 pmb=mRUM,2"
+     },
+     "title": "Latest Movies Playing in Cinema - Book Tickets Online | VOX Cinemas KSA",
+     "text_chars": 935,
+     "blocked_text": false,
+     "final_url": "https://ksa.voxcinemas.com/",
+     "ms": 8910
+    },
+    {
+     "route": "chromium/chrome/mobile/headed",
+     "ok": true,
+     "status": 200,
+     "error": null,
+     "headers": {
+      "akamai-grn": "0.0d8ad7d4.1797145329.4c6f3ca",
+      "content-type": "text/html;charset=UTF-8",
+      "server": "Apache",
+      "set-cookie": "AKA_A2",
+      "x-akamai-transformed": "9 32827 0 pmb=mRUM,2"
+     },
+     "title": "Latest Movies Playing in Cinema - Book Tickets Online | VOX Cinemas KSA",
+     "text_chars": 784,
+     "blocked_text": false,
+     "final_url": "https://ksa.voxcinemas.com/",
+     "ms": 8335
+    },
+    {
+     "route": "firefox/headed",
+     "ok": true,
+     "status": 200,
+     "error": null,
+     "headers": {
+      "content-type": "text/html;charset=UTF-8",
+      "server": "Apache",
+      "x-akamai-transformed": "9 32827 0 pmb=mRUM,2",
+      "set-cookie": "AKA_A2",
+      "akamai-grn": "0.0d8ad7d4.1797145340.4c709e4"
+     },
+     "title": "Latest Movies Playing in Cinema - Book Tickets Online | VOX Cinemas KSA",
+     "text_chars": 950,
+     "blocked_text": false,
+     "final_url": "https://ksa.voxcinemas.com/",
+     "ms": 10427
+    },
+    {
+     "route": "webkit/headless",
+     "ok": true,
+     "status": 200,
+     "error": null,
+     "headers": {
+      "content-type": "text/html;charset=UTF-8",
+      "set-cookie": "AKA_A2",
+      "server": "Apache",
+      "x-akamai-transformed": "9 32827 0 pmb=mRUM, 2",
+      "akamai-grn": "0.5d8ad7d4.1797145348.4b6667c"
+     },
+     "title": "Latest Movies Playing in Cinema - Book Tickets Online | VOX Cinemas KSA",
+     "text_chars": 908,
+     "blocked_text": false,
+     "final_url": "https://ksa.voxcinemas.com/",
+     "ms": 7652
+    }
+   ],
+   "normal_chrome": {
+    "ok": true,
+    "screenshot": "C:\\Users\\alfad\\Documents\\Codex\\2026-12-04\\nawa-personal-init-001-technical-discovery\\nawa-browser-lab\\Nawa\\diag-normal-chrome-ksa.voxcinemas.com-0.png",
+    "note": "read the screenshot: site content = normal browsers get in"
+   },
+   "verdict": "Protocol resets on chromium/headless, chromium/chrome/headless while chromium/chrome/headed, chromium/chrome/mobile/headed, firefox/headed, webkit/headless load: client-specific stream resets (a CDN bot-management response or an engine incompatibility; compare the normal-Chrome screenshot)."
+  },
+  {
+   "url": "https://ksa.voxcinemas.com/movies/avengers-doomsday?d=20261219",
+   "dns": {
+    "ok": true,
+    "ips": [
+     "2001:16a0:2:200e::d4d7:8a08",
+     "2001:16a0:2:200e::d4d7:8a11",
+     "2001:16a0:2:200e::d4d7:8a18",
+     "2001:16a0:2:200e::d4d7:8a50",
+     "2001:16a0:2:200e::d4d7:8a5b",
+     "212.215.138.17",
+     "212.215.138.24",
+     "212.215.138.42",
+     "212.215.138.75",
+     "212.215.138.8",
+     "212.215.138.80",
+     "212.215.138.91"
+    ],
+    "ms": 45
+   },
+   "tls": {
+    "ok": true,
+    "tcp_ms": 68,
+    "tls": "TLSv1.3",
+    "alpn": "h2",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "issuer": "DigiCert Inc",
+    "ms": 102
+   },
+   "http11_honest_ua": {
+    "ok": true,
+    "status": 200,
+    "headers": {
+     "content-type": "text/html;charset=UTF-8",
+     "server": "Apache",
+     "x-akamai-transformed": "9 34119 0 pmb=mRUM,2",
+     "set-cookie": "bm_sz",
+     "akamai-grn": "0.268ad7d4.1797145377.10e08b2e"
+    },
+    "title": "Avengers: Doomsday | Now Showing | Book Tickets | VOX Cinemas KSA",
+    "bytes": 169113,
+    "blocked_text": false,
+    "ms": 532
+   },
+   "http11_browser_ua": {
+    "ok": false,
+    "error": "TimeoutError('The read operation timed out')"
+   },
+   "curl_h2": {
+    "ok": false,
+    "out": "",
+    "error": "curl: option --http2: the installed libcurl version does not support this\ncurl: try 'curl --help' for more information",
+    "rc": 2
+   },
+   "curl_h1": {
+    "ok": true,
+    "out": "200 1.1 0.552174",
+    "error": "",
+    "rc": 0
+   },
+   "browsers": [
+    {
+     "route": "chromium/headless",
+     "ok": false,
+     "status": null,
+     "error": "Page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://ksa.voxcinemas.com/movies/avengers-doomsday?d=20261219",
+     "headers": {},
+     "title": "",
+     "text_chars": 0,
+     "blocked_text": false,
+     "final_url": "about:blank",
+     "ms": 329
+    },
+    {
+     "route": "chromium/chrome/headless",
+     "ok": false,
+     "status": null,
+     "error": "Page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://ksa.voxcinemas.com/movies/avengers-doomsday?d=20261219",
+     "headers": {},
+     "title": "",
+     "text_chars": 0,
+     "blocked_text": false,
+     "final_url": "about:blank",
+     "ms": 512
+    },
+    {
+     "route": "chromium/chrome/headed",
+     "ok": true,
+     "status": 200,
+     "error": null,
+     "headers": {
+      "akamai-grn": "0.048ad7d4.1797145416.11ffe21c",
+      "content-type": "text/html;charset=UTF-8",
+      "server": "Apache",
+      "set-cookie": "AWSALB",
+      "x-akamai-transformed": "9 34119 0 pmb=mRUM,2"
+     },
+     "title": "Avengers: Doomsday | Now Showing | Book Tickets | VOX Cinemas KSA",
+     "text_chars": 3676,
+     "blocked_text": false,
+     "final_url": "https://ksa.voxcinemas.com/movies/avengers-doomsday?d=20261219",
+     "ms": 29646
+    },
+    {
+     "route": "chromium/chrome/mobile/headed",
+     "ok": true,
+     "status": 200,
+     "error": null,
+     "headers": {
+      "akamai-grn": "0.048ad7d4.1797145425.11ffefb7",
+      "content-type": "text/html;charset=UTF-8",
+      "server": "Apache",
+      "set-cookie": "AWSALB",
+      "x-akamai-transformed": "9 34119 0 pmb=mRUM,2"
+     },
+     "title": "Avengers: Doomsday | Now Showing | Book Tickets | VOX Cinemas KSA",
+     "text_chars": 3510,
+     "blocked_text": false,
+     "final_url": "https://ksa.voxcinemas.com/movies/avengers-doomsday?d=20261219",
+     "ms": 8644
+    },
+    {
+     "route": "firefox/headed",
+     "ok": true,
+     "status": 200,
+     "error": null,
+     "headers": {
+      "content-type": "text/html;charset=UTF-8",
+      "server": "Apache",
+      "x-akamai-transformed": "9 33971 0 pmb=mRUM,2",
+      "set-cookie": "AWSALB",
+      "akamai-grn": "0.578ad7d4.1797145436.7ee2522"
+     },
+     "title": "Avengers: Doomsday | Now Showing | Book Tickets | VOX Cinemas KSA",
+     "text_chars": 3676,
+     "blocked_text": false,
+     "final_url": "https://ksa.voxcinemas.com/movies/avengers-doomsday?d=20261219",
+     "ms": 9392
+    },
+    {
+     "route": "webkit/headless",
+     "ok": true,
+     "status": 200,
+     "error": null,
+     "headers": {
+      "content-type": "text/html;charset=UTF-8",
+      "set-cookie": "AWSALB",
+      "server": "Apache",
+      "x-akamai-transformed": "9 34119 0 pmb=mRUM, 2",
+      "akamai-grn": "0.268ad7d4.1797145443.10e101ce"
+     },
+     "title": "Avengers: Doomsday | Now Showing | Book Tickets | VOX Cinemas KSA",
+     "text_chars": 3650,
+     "blocked_text": false,
+     "final_url": "https://ksa.voxcinemas.com/movies/avengers-doomsday?d=20261219",
+     "ms": 7485
+    }
+   ],
+   "normal_chrome": {
+    "ok": true,
+    "screenshot": "C:\\Users\\alfad\\Documents\\Codex\\2026-12-04\\nawa-personal-init-001-technical-discovery\\nawa-browser-lab\\Nawa\\diag-normal-chrome-ksa.voxcinemas.com-1.png",
+    "note": "read the screenshot: site content = normal browsers get in"
+   },
+   "verdict": "Protocol resets on chromium/headless, chromium/chrome/headless while chromium/chrome/headed, chromium/chrome/mobile/headed, firefox/headed, webkit/headless load: client-specific stream resets (a CDN bot-management response or an engine incompatibility; compare the normal-Chrome screenshot)."
+  },
+  {
+   "url": "https://ksa.voxcinemas.com/booking/0107-110629",
+   "dns": {
+    "ok": true,
+    "ips": [
+     "2001:16a0:2:200e::d4d7:8a18",
+     "2001:16a0:2:200e::d4d7:8a3a",
+     "2001:16a0:2:200e::d4d7:8a5b",
+     "2001:16a0:2:200e::d4d7:8a61",
+     "23.218.225.16",
+     "23.218.225.9"
+    ],
+    "ms": 47
+   },
+   "tls": {
+    "ok": true,
+    "tcp_ms": 82,
+    "tls": "TLSv1.3",
+    "alpn": "h2",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "issuer": "DigiCert Inc",
+    "ms": 126
+   },
+   "http11_honest_ua": {
+    "ok": true,
+    "status": 302,
+    "headers": {
+     "server": "Apache",
+     "location": "/booking/1fadce15-c431-4349-bebd-c75136f98835_0107-110629/guest/fetch",
+     "set-cookie": "bm_sz",
+     "akamai-grn": "0.578ad7d4.1797145481.7ee799b"
+    },
+    "title": "",
+    "bytes": 0,
+    "blocked_text": false,
+    "ms": 364
+   },
+   "http11_browser_ua": {
+    "ok": false,
+    "error": "TimeoutError('The read operation timed out')"
+   },
+   "curl_h2": {
+    "ok": false,
+    "out": "",
+    "error": "curl: option --http2: the installed libcurl version does not support this\ncurl: try 'curl --help' for more information",
+    "rc": 2
+   },
+   "curl_h1": {
+    "ok": true,
+    "out": "302 1.1 0.316783",
+    "error": "",
+    "rc": 0
+   },
+   "browsers": [
+    {
+     "route": "chromium/headless",
+     "ok": false,
+     "status": null,
+     "error": "Page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://ksa.voxcinemas.com/booking/0107-110629",
+     "headers": {},
+     "title": "",
+     "text_chars": 0,
+     "blocked_text": false,
+     "final_url": "about:blank",
+     "ms": 337
+    },
+    {
+     "route": "chromium/chrome/headless",
+     "ok": false,
+     "status": null,
+     "error": "Page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://ksa.voxcinemas.com/booking/0107-110629",
+     "headers": {},
+     "title": "",
+     "text_chars": 0,
+     "blocked_text": false,
+     "final_url": "about:blank",
+     "ms": 498
+    },
+    {
+     "route": "chromium/chrome/headed",
+     "ok": true,
+     "status": 200,
+     "error": null,
+     "headers": {
+      "akamai-grn": "0.578ad7d4.1797145499.7ee97d9",
+      "content-type": "text/html;charset=UTF-8",
+      "server": "Apache",
+      "set-cookie": "AWSALB",
+      "x-akamai-transformed": "9 26764 0 pmb=mRUM,2"
+     },
+     "title": "You can now use the same login across all our brands | VOX Cinemas KSA",
+     "text_chars": 979,
+     "blocked_text": false,
+     "final_url": "https://ksa.voxcinemas.com/booking/c4d7eb31-d836-4c19-8943-93919617573d_0107-110629/guest",
+     "ms": 9275
+    },
+    {
+     "route": "chromium/chrome/mobile/headed",
+     "ok": true,
+     "status": 200,
+     "error": null,
+     "headers": {
+      "akamai-grn": "0.578ad7d4.1797145509.7eea6f9",
+      "content-type": "text/html;charset=UTF-8",
+      "server": "Apache",
+      "set-cookie": "AWSALB",
+      "x-akamai-transformed": "9 26763 0 pmb=mRUM,2"
+     },
+     "title": "You can now use the same login across all our brands | VOX Cinemas KSA",
+     "text_chars": 979,
+     "blocked_text": false,
+     "final_url": "https://ksa.voxcinemas.com/booking/10739b3a-a296-4c51-8d3b-ffb58dd65c48_0107-110629/guest",
+     "ms": 9427
+    },
+    {
+     "route": "firefox/headed",
+     "ok": true,
+     "status": 200,
+     "error": null,
+     "headers": {
+      "content-type": "text/html;charset=UTF-8",
+      "server": "Apache",
+      "x-akamai-transformed": "9 26761 0 pmb=mRUM,2",
+      "set-cookie": "AWSALB",
+      "akamai-grn": "0.0d8ad7d4.1797145521.4c858df"
+     },
+     "title": "You can now use the same login across all our brands | VOX Cinemas KSA",
+     "text_chars": 994,
+     "blocked_text": false,
+     "final_url": "https://ksa.voxcinemas.com/booking/60cd1110-ef3e-4529-ac3a-634bdabcc00b_0107-110629/guest",
+     "ms": 10881
+    },
+    {
+     "route": "webkit/headless",
+     "ok": true,
+     "status": 200,
+     "error": null,
+     "headers": {
+      "content-type": "text/html;charset=UTF-8",
+      "set-cookie": "AWSALB",
+      "server": "Apache",
+      "x-akamai-transformed": "9 26763 0 pmb=mRUM, 2",
+      "akamai-grn": "0.048ad7d4.1797145530.12009a3c"
+     },
+     "title": "You can now use the same login across all our brands | VOX Cinemas KSA",
+     "text_chars": 986,
+     "blocked_text": false,
+     "final_url": "https://ksa.voxcinemas.com/booking/73d9df65-bf85-4ec7-98e6-20e47ecaa8d2_0107-110629/guest",
+     "ms": 8312
+    }
+   ],
+   "normal_chrome": {
+    "ok": true,
+    "screenshot": "C:\\Users\\alfad\\Documents\\Codex\\2026-12-04\\nawa-personal-init-001-technical-discovery\\nawa-browser-lab\\Nawa\\diag-normal-chrome-ksa.voxcinemas.com-2.png",
+    "note": "read the screenshot: site content = normal browsers get in"
+   },
+   "verdict": "Protocol resets on chromium/headless, chromium/chrome/headless while chromium/chrome/headed, chromium/chrome/mobile/headed, firefox/headed, webkit/headless load: client-specific stream resets (a CDN bot-management response or an engine incompatibility; compare the normal-Chrome screenshot)."
+  },
+  {
+   "url": "https://www.scenecinemas.sa/",
+   "dns": {
+    "ok": true,
+    "ips": [
+     "172.65.90.46",
+     "172.65.90.47",
+     "2606:4700:78::90:0:300",
+     "2606:4700:78::90:0:301"
+    ],
+    "ms": 26
+   },
+   "tls": {
+    "ok": true,
+    "tcp_ms": 129,
+    "tls": "TLSv1.3",
+    "alpn": "h2",
+    "cipher": "TLS_AES_256_GCM_SHA384",
+    "issuer": "Google Trust Services",
+    "ms": 362
+   },
+   "http11_honest_ua": {
+    "ok": true,
+    "status": 403,
+    "headers": {
+     "content-type": "text/html; charset=UTF-8",
+     "cf-mitigated": "challenge",
+     "server": "cloudflare",
+     "set-cookie": "__cf_bm",
+     "cf-ray": "a6931fdd1cbd2cee-RUH",
+     "alt-svc": "h3=\":443\"; ma=86400"
+    },
+    "title": "Just a moment...",
+    "bytes": 5317,
+    "blocked_text": true,
+    "ms": 622
+   },
+   "http11_browser_ua": {
+    "ok": true,
+    "status": 403,
+    "headers": {
+     "content-type": "text/html; charset=UTF-8",
+     "cf-mitigated": "challenge",
+     "server": "cloudflare",
+     "set-cookie": "__cf_bm",
+     "cf-ray": "a6931fe0d84cf91d-DMM",
+     "alt-svc": "h3=\":443\"; ma=86400"
+    },
+    "title": "Just a moment...",
+    "bytes": 5365,
+    "blocked_text": true,
+    "ms": 597
+   },
+   "curl_h2": {
+    "ok": false,
+    "out": "",
+    "error": "curl: option --http2: the installed libcurl version does not support this\ncurl: try 'curl --help' for more information",
+    "rc": 2
+   },
+   "curl_h1": {
+    "ok": true,
+    "out": "403 1.1 0.549878",
+    "error": "",
+    "rc": 0
+   },
+   "browsers": [
+    {
+     "route": "chromium/headless",
+     "ok": false,
+     "status": 403,
+     "error": null,
+     "headers": {
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-ray": "a6931fe84fa6ce0c-JED",
+      "content-type": "text/html; charset=UTF-8",
+      "server": "cloudflare",
+      "set-cookie": "__cf_bm"
+     },
+     "title": "Attention Required! | Cloudflare",
+     "text_chars": 692,
+     "blocked_text": true,
+     "final_url": "https://www.scenecinemas.sa/",
+     "ms": 5897
+    },
+    {
+     "route": "chromium/chrome/headless",
+     "ok": false,
+     "status": 403,
+     "error": null,
+     "headers": {
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-ray": "a693200eecb8ecd3-RUH",
+      "content-type": "text/html; charset=UTF-8",
+      "server": "cloudflare",
+      "set-cookie": "__cf_bm"
+     },
+     "title": "Attention Required! | Cloudflare",
+     "text_chars": 692,
+     "blocked_text": true,
+     "final_url": "https://www.scenecinemas.sa/",
+     "ms": 6040
+    },
+    {
+     "route": "chromium/chrome/headed",
+     "ok": true,
+     "status": 200,
+     "error": null,
+     "headers": {
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a6932038fb308e11-RUH",
+      "content-type": "text/html; charset=utf-8",
+      "server": "cloudflare",
+      "set-cookie": "AccessTokenInfo",
+      "via": "1.1 google"
+     },
+     "title": "Scene Cinemas- Enjoy the Best Cinema Experience in KSA",
+     "text_chars": 5833,
+     "blocked_text": false,
+     "final_url": "https://www.scenecinemas.sa/",
+     "ms": 8154
+    },
+    {
+     "route": "chromium/chrome/mobile/headed",
+     "ok": true,
+     "status": 200,
+     "error": null,
+     "headers": {
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-cache-status": "DYNAMIC",
+      "cf-ray": "a693206af97b977e-RUH",
+      "content-type": "text/html; charset=utf-8",
+      "server": "cloudflare",
+      "set-cookie": "AccessTokenInfo",
+      "via": "1.1 google"
+     },
+     "title": "Scene Cinemas- Enjoy the Best Cinema Experience in KSA",
+     "text_chars": 6160,
+     "blocked_text": false,
+     "final_url": "https://www.scenecinemas.sa/",
+     "ms": 7845
+    },
+    {
+     "route": "firefox/headed",
+     "ok": true,
+     "status": 200,
+     "error": null,
+     "headers": {
+      "content-type": "text/html; charset=utf-8",
+      "via": "1.1 google",
+      "alt-svc": "h3=\":443\"; ma=86400",
+      "cf-cache-status": "DYNAMIC",
+      "set-cookie": "AccessTokenInfo",
+      "server": "cloudflare",
+      "cf-ray": "a69320aa8c65ce08-JED"
+     },
+     "title": "Scene Cinemas- Enjoy the Best Cinema Experience in KSA",
+     "text_chars": 5686,
+     "blocked_text": false,
+     "final_url": "https://www.scenecinemas.sa/",
+     "ms": 9890
+    },
+    {
+     "route": "webkit/headless",
+     "ok": false,
+     "status": 403,
+     "error": null,
+     "headers": {
+      "content-type": "text/html; charset=UTF-8",
+      "set-cookie": "__cf_bm",
+      "cf-mitigated": "challenge",
+      "server": "cloudflare",
+      "cf-ray": "a69320df1fc1b4c3-RUH",
+      "alt-svc": "h3=\":443\"; ma=86400"
+     },
+     "title": "Just a moment...",
+     "text_chars": 267,
+     "blocked_text": false,
+     "final_url": "https://www.scenecinemas.sa/",
+     "ms": 5811
+    }
+   ],
+   "normal_chrome": {
+    "ok": true,
+    "screenshot": "C:\\Users\\alfad\\Documents\\Codex\\2026-12-04\\nawa-personal-init-001-technical-discovery\\nawa-browser-lab\\Nawa\\diag-normal-chrome-www.scenecinemas.sa-3.png",
+    "note": "read the screenshot: site content = normal browsers get in"
+   },
+   "verdict": "Explicit refusal by Cloudflare for some routes only (chromium/chrome/headed, chromium/chrome/mobile/headed, firefox/headed got in): refusal depends on the client."
+  }
+ ]
+}
