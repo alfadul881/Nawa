@@ -1,3 +1,69 @@
+# Status: Nawa Challenger handover checkpoint (2026-12-13)
+
+Labels: Implemented · Tested offline · Tested against real service · Verified · Failed · Blocked · Not yet implemented.
+Sections from "Status: milestone 1" downward are the earlier history; this section is current.
+
+## Completed functionality (cinema track)
+
+| Capability | Status | Evidence |
+|---|---|---|
+| Natural requests EN/AR/dialect, entity dictionary (Seen→Scene…), assumptions stated, dialect per customer (Hijazi default) | Tested against real service | acceptance/ux1–ux4 |
+| Parallel per-provider investigation, early answer ~30–45 s, final 2.5–4.5 min | Tested against real service | ux2 181 s, ux3 169 s, ux4 216 s |
+| UX: one rolling progress card, live browser panel (Stop, Take control), short opinionated answer, tap-to-book buttons, quiet recovery, dev toggle | Tested against real service | ux1–ux4 screenshots |
+| Empire: showtimes, live seat map, 5 adjacent seats, verified seat-page total (175 for 5), online handling fee seen at checkout (+25) | Verified on real site | ux2–ux4, rehearsal 4 |
+| Empire authorized checkout up to the real Al Rajhi payment gateway, login takeover, price guard, "not paid" verification | Tested against real service (no payment made) | rehearsal 4, run 66f4616f4161 |
+| Secure in-app takeover (login/payment/OTP in a streamed browser inside the app; no PC window) | Tested offline (full purchase through it); Take control verified on real sites | test_purchase_with_secure_in_app_browser; ux3 |
+| Failure classification (dns/network/protocol/timeout/server/denied/human_check) + recovery ladder (Firefox, mobile web, direct retrieval) + learned routes | Tested against real service | ux3/ux4 VOX recovered via mobile/firefox |
+| Root-cause diagnosis tool | Run on real sites | acceptance/diag-vox-scene.md |
+| VOX showtimes from the public server-rendered movie page (no browser, no model) | Tested offline; page structure verified on real site | public-data-vox.md; ux5 (see below) |
+| Guided mode for sites that refuse automation (customer taps, Nawa reads the screen and guides, saves confirmation) | Tested offline; homepages load for Scene and VOX on real PC | guided-smoke.md |
+| Muvi: Jeddah sessions + seat maps (after removing the forced Accept-Language header) | Tested against real service | ux4 |
+| Discounts: chain/bank offers found (meem×Scene BOGO, Riyad×VOX, Al Rajhi), BOGO arithmetic, eligibility caveats | Tested against real service | ux3/ux4 |
+| PWA (installable, service worker, notifications), runs persisted and restored after reload/restart | Tested against real service (reload restore) | ux3 |
+| Encrypted per-customer browser profiles (isolation, idle sealing with Fernet, 30-day expiry, revoke) | Tested offline | test_customer_profiles_isolated_encrypted_revocable |
+| Spend ledger (append-only file, survives DB resets) + budget guards | Tested against real service | ledger/spend.jsonl on founder PC |
+
+## Known defects
+- **Scene**: Cloudflare refuses automated browsers and every non-browser request (403). Nawa respects this, so it
+  has no autonomous Scene data. Only guided mode is available, and no guided booking has been carried out yet.
+- **VOX**: Akamai refuses automated browsers after the first page, so seat maps, prices and checkout cannot be
+  automated. Showtimes come from the public page. The public page lists early-morning times (4:00am…); verify them
+  against the booking page before relying on them.
+- Empire run cost and time: about 21 model steps (≈0.33 SAR) per request; there is no deterministic Empire workflow
+  yet. The date tile sometimes doesn't switch (ux1).
+- The early answer can quote 30-minute-old cached showtimes that later differ (labelled as cached, but confusing).
+- Web search is the largest cost item (≈9.8 SAR cumulative). Near-duplicate reuse was added in 4e50ac8; its effect
+  has not been measured yet.
+- Conversation context (CONVERSATIONS) is in memory. Runs persist to data/runs, but the planner history does not
+  survive a restart.
+- No user authentication: the customer id is a random id in the browser's localStorage. A hosted deployment needs
+  accounts before it is exposed.
+- Remote/guided streams have no access control beyond the unguessable run/guided id, which is fine for localhost
+  only.
+- No hosting yet: it runs on the founder's PC. A data-centre IP may be refused more often by the chains (untested).
+
+## Remaining development tasks (priority order)
+1. **Milestone A: first real Empire purchase.** The founder picks a show, authorizes it and pays in the secure
+   takeover. Then verify the booking and retrieve the tickets.
+2. VOX: guided booking end-to-end with the founder's taps (seat map, price, checkout, tickets). Check whether
+   `/booking/<id>` serves seat data to plain requests (in progress in ux5).
+3. Scene: guided booking end-to-end. The only fully autonomous route is partner/API access, which needs outreach,
+   and that is currently excluded.
+4. Deterministic Empire workflow (adapter, like VOX) to cut time and cost; Grand Cinemas coverage.
+5. Hosting decision (Saudi-region server vs the founder's PC), user accounts, auth on streams, and secret management
+   (NAWA_PROFILE_KEY).
+6. Channels: WhatsApp (Meta Business account needed), SMS, iMessage; voice.
+7. Other Saudi cities.
+
+## Expenditure (estimated, at list prices, 3.75 SAR/USD)
+- This implementation (experiment 001): **≈ 29.55 SAR of the 50 SAR allocation** by 2026-12-13 07:20 UTC,
+  according to the Nawa ledger on the founder's PC (spend.jsonl + DB, reconciled). That was before run ux5; see the
+  ux5 line below.
+- Largest items: Haiku web_search ≈ 9.8 SAR, Haiku worker steps ≈ 6.5 SAR, the rest planner/synthesis/escalation.
+- These are estimates, not provider-confirmed charges. Check the Anthropic Console for actual billing.
+- Outstanding financial commitments: **none**. No subscriptions, no auto-recharge, no hosting contract, and no cloud
+  browser service. The shared SAR 300 ceiling also covers the other implementation, whose spend is not visible here.
+
 # Status: milestone 1 (browser intelligence)
 
 Labels: Implemented · Tested offline · Tested against a real service · Independently verified · Failed · Blocked ·

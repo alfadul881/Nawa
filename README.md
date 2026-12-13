@@ -1,57 +1,78 @@
-# Nawa (نوى): Experiment 001
+# Nawa (نوى): Experiment 001, "Nawa Challenger"
 
-A personal assistant for Saudi customers that operates real websites on your behalf. Milestone 1 is
-**general-purpose browser intelligence**: you type a natural request, and Nawa finds and operates the relevant
-sites, verifies what it sees, compares options and offers to proceed. It stops before payment.
+Nawa is a personal assistant for customers in Saudi Arabia. It takes a request in English, Arabic, Saudi dialect or
+a mix, investigates real websites, verifies what it sees, recommends options and can book them with the customer's
+explicit authorization. The current scope is **cinema only** (Jeddah first: Empire, VOX, Muvi, Scene, Grand).
 
-## Launch (Windows, Docker Desktop)
+Read these before changing anything:
+- [AGENTS.md](AGENTS.md): architecture, product requirements and hard rules.
+- [docs/STATUS.md](docs/STATUS.md): what works, known defects, remaining work and spend.
 
+## Requirements
+- Windows 10/11 with PowerShell (the founder's setup), or Linux/macOS for development.
+- Python 3.11+ (tested on 3.13). Google Chrome installed, for the native run.
+- An Anthropic API key with a spend limit you control.
+- Optional: Docker Desktop. VOX refuses automated browsers inside Docker, so the native run is the reference.
+
+## Install and run (Windows, native: the reference setup)
 ```powershell
-git clone https://github.com/alfadul881/Nawa; cd Nawa
-.\run.ps1          # first run creates .env and opens it in Notepad: set ANTHROPIC_API_KEY and NAWA_BUDGET_SAR
-.\run.ps1          # builds, starts and opens http://localhost:8000
+git clone https://github.com/alfadul881/Nawa
+cd Nawa
+git checkout milestone-1
+.\run-native.ps1
 ```
+The first run copies `.env.example` to `.env`, opens it in Notepad, then exits. Set `ANTHROPIC_API_KEY`,
+`NAWA_BUDGET_SAR` (hard spend ceiling, in SAR) and `NAWA_BROWSER_CHANNEL=chrome`, save the file, then run
+`.\run-native.ps1` again. It then:
+1. creates `.venv` and installs `requirements.txt`;
+2. installs Playwright's Chromium and Firefox (`python -m playwright install chromium firefox`);
+3. starts `uvicorn nawa.server:app --port 8000` with a visible browser, and opens http://localhost:8000.
 
-**Recommended for now: the native run** (`.\run-native.ps1`, Python 3.11+). It uses a visible browser on your PC, and
-some sites (VOX) refuse automated browsers inside Docker but load in a normal desktop browser. Set
-`NAWA_BROWSER_CHANNEL=chrome` in `.env` to use your installed Google Chrome.
-Stop the Docker version with `docker compose down`.
+Stop it with Ctrl+C. The browser windows that Nawa opens are part of the run, so leave them open.
 
-Secrets live only in `.env`, which is gitignored. Never paste keys into chat or commit them.
+## Docker (optional)
+```powershell
+.\run.ps1          # first run creates .env and opens it; second run builds, starts and opens http://localhost:8000
+docker compose down
+```
+Docker runs headed Chromium on Xvfb. Data, the spend ledger and tickets are kept in volumes or bind mounts
+(see docker-compose.yml).
 
-## Using it
-
-Type requests in English, Arabic, Saudi dialect or a mix. While it works you see each browser worker's live
-screenshot, its current action and the facts it has verified. Results come back as cards marked verified or
-unverified, with Copy, Share, Open and **Book this…**. Booking needs an explicit authorization dialog, and Nawa then
-prepares the booking only up to the payment step. The ☰ panel shows memory (view, add, delete, on/off), estimated
-cost against your budget, learned sites and per-run diagnostics.
-
-## Development
-
+## Development and tests
 ```bash
-python -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt
-playwright install chromium
-pytest            # offline engineering tests (synthetic site + scripted model; not real-world evidence)
-uvicorn nawa.server:app --reload
+python -m venv .venv
+. .venv/bin/activate              # Windows: .\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+python -m playwright install chromium firefox
+pytest -q tests/test_offline.py   # 27 offline tests; synthetic sites and scripted model, no API spend
+uvicorn nawa.server:app --reload --port 8000
 ```
+Offline tests are engineering checks, not real-world acceptance. Real acceptance runs happen on the founder's PC,
+and their evidence is in `acceptance/`.
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/STATUS.md](docs/STATUS.md) (capabilities, evidence,
-costs, defects, next steps).
+## Diagnostic tools
+- `python tools/diagnose.py URL [URL...] --normal-chrome --out acceptance/diag-x.json`: checks each layer in turn
+  (DNS, TLS/ALPN, HTTP/1.1, curl h1/h2, each browser engine, headless vs headed, mobile, normal Chrome) and reports
+  where the site fails.
+- `python tools/discover_public_data.py URL --out f.json`: finds the data a site serves to plain, honest requests,
+  and respects robots.txt.
 
+## Using Nawa
+- Type a request, for example: "Find five tickets for Avengers: Doomsday in Jeddah on Saturday after 6 PM, five
+  adjacent seats, best price. I rather Seen cinema."
+- One progress card shows a live preview. **Open browser** shows the live view, with **Stop** and
+  **Take control of the browser**.
+- The answer comes with tap-to-book buttons. Booking opens an Authorize box (option plus maximum amount). For login,
+  card and OTP steps, a **secure browser opens inside the app**: Nawa pauses, the customer types, and Nawa never
+  sees the values and never presses Pay. Nawa then verifies the booking and saves the tickets, a calendar file and
+  share options.
+- For sites that refuse automated browsers (VOX, Scene), the answer offers **Book on … together**: a normal browser
+  streamed into the app, where the customer taps and Nawa guides.
+- ☰ menu: memory, **Forget all my site logins**, developer details (cost, diagnostics).
+- The app can be installed as a PWA from the browser. If it is closed mid-run, the result is there when it reopens.
 
-## Authorized purchase (cinema)
-
-1. Ask for tickets as usual. Recommendations with a verified total show **Book this…**.
-2. Press it and authorize. You authorize a specific option and a maximum payable amount.
-3. Nawa selects the seats and goes through checkout in its own browser window, which uses a persistent profile in
-   `profile\`. If the site asks you to log in, or when the card form or a verification code appears, Nawa pauses and
-   shows **Your turn**. Act in the Nawa browser window, then press **Done**. While paused, Nawa takes no screenshots and
-   calls no model. Nawa never types passwords, card numbers or codes, and it cannot press Pay.
-4. If the payable total is higher than what you authorized, Nawa stops before payment and asks again.
-5. After payment, Nawa reads the site's confirmation itself. It shows the booking reference and saves the confirmation
-   page and any downloaded tickets to `tickets\`. It also offers Add to calendar (.ics), Copy, Share and WhatsApp.
-
-Purchases need the native run (`.\run-native.ps1`), because Docker has no browser window you can use.
-Model spend is also appended to `ledger\spend.jsonl`, which is kept outside the database. Resetting `data\nawa.db`
-therefore does not reset spend accounting.
+## Secrets and data
+- Secrets live only in `.env`, which is gitignored. Never commit keys, cookies, profiles, tickets or the database.
+- Gitignored runtime folders: `data/` (SQLite, runs, profile key), `profile/` (encrypted per-customer browser
+  profiles), `tickets/`, `ledger/`, `guided-profile/`.
+- The spend ledger `ledger/spend.jsonl` is append-only and survives database resets.

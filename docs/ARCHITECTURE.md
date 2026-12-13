@@ -1,3 +1,5 @@
+> Current architecture and rules: see [AGENTS.md](../AGENTS.md). This file records the original milestone-1 design decisions.
+
 # Architecture and decisions
 
 ## Shape
