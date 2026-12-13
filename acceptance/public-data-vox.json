@@ -1,0 +1,13 @@
+{
+ "url": "https://ksa.voxcinemas.com/movies/avengers-doomsday?d=20261219",
+ "robots_allows_page": true,
+ "page": {
+  "status": 200,
+  "type": "text/html;charset=UTF-8",
+  "bytes": 168623
+ },
+ "endpoints_referenced": [
+  "/api/carousel"
+ ],
+ "tried": []
+}

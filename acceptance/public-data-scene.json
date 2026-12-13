@@ -1,0 +1,7 @@
+{
+ "url": "https://www.scenecinemas.sa/",
+ "checked_at": "2026-12-13",
+ "user_agent": "NawaDiag/1.0 (personal assistant; public data check)",
+ "page": {"status": 403},
+ "note": "Homepage returned HTTP 403 to a plain honestly-identified request. Run stopped at the 403 as required; no scripts or endpoints were fetched."
+}
