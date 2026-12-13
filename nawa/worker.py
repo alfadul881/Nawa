@@ -344,6 +344,30 @@ class Worker:
     async def _loop(self):
         s = self.session
         learned = get_store().route_get(domain_of(self.task.start_url)) if self.task.start_url and not self.tx else ""
+        if learned == "guided":
+            # Verified: this site refuses automated browsers. Never automate it; read listings by honest direct
+            # retrieval if the site allows that, otherwise secondary sources. Booking happens in guided mode.
+            d = domain_of(self.task.start_url)
+            self.emit("action", text=f"Reading {d}")
+            f = await fetch_readable(self.task.start_url)
+            self.res.domains.append(d)
+            self.run.dead_domains = getattr(self.run, "dead_domains", set()) | {d}
+            self.run.guided_domains = getattr(self.run, "guided_domains", set()) | {d}
+            if f["status"] == 200 and f["text"]:
+                self.loaded_domains.add(d)
+                self.fetch_mode = True
+                self.log.append(f"(system: {d} does not allow automated browsers, so it is not opened in the browser. "
+                                "Its public pages are readable by direct retrieval: use fetch_page on its URLs (links below) "
+                                "for showtimes/prices and record them as normal findings with the url. Seat maps and booking "
+                                "on this site are done by the customer in guided mode, not by you. First page:\n"
+                                + _fetched_txt(self.task.start_url, f) + ")")
+                learned = ""
+                self.task.start_url = ""
+                self.task.search_query = ""
+            else:
+                self._to_fallback(d, "does not allow automated browsers (customer can book it in guided mode)")
+                self.task.start_url = ""
+                self.task.search_query = self.task.search_query or f"{self.task.title} showtimes"
         if learned in ALT_ROUTES:
             alt = await hub.alt_session(learned)
             if alt:
@@ -385,6 +409,8 @@ class Worker:
                     self.res.status = "blocked"
                     self.res.summary = f"{d} did not load ({r.split(':')[0].lower()})."
                     return
+        elif getattr(self, "fetch_mode", False):
+            pass  # working from direct retrieval of the official site
         else:
             q = self.task.search_query or self.task.goal
             self.emit("action", text=f"Searching the web: {q}")
@@ -431,6 +457,10 @@ class Worker:
                 snap = await s.snapshot()
                 if "access_block" in snap.flags:
                     d = domain_of(snap.url)
+                    from .entities import OFFICIAL_SITES
+                    if d in {domain_of(u) for u in OFFICIAL_SITES.values()}:
+                        get_store().route_set(d, "guided")  # remembered: no automated retries next time
+                        self.run.guided_domains = getattr(self.run, "guided_domains", set()) | {d}
                     self.run.dead_domains = getattr(self.run, "dead_domains", set()) | {d}
                     self.log.append(f"(system: {d} blocks automated access. It is dropped for this request; do not return to it.)")
                     if not self.res.findings and not self._to_fallback(d, "blocks automated access") and step <= 3:
@@ -764,6 +794,9 @@ class Worker:
         try:
             if name == "goto":
                 d = domain_of(a["url"] if a["url"].startswith("http") else "https://" + a["url"])
+                if get_store().route_get(d) == "guided" and not self.tx:
+                    return (f"NOT OPENED: {d} does not allow automated browsers. Use fetch_page for its public pages; "
+                            "booking there is done by the customer in guided mode.")
                 if d in getattr(self.run, "dead_domains", set()):
                     return (f"SITE UNREACHABLE: {d} already failed or blocked during this request. Do not retry it; use "
                             "another official source or finish with status=blocked for it.")

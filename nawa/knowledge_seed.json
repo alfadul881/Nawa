@@ -16,5 +16,10 @@
       "category": "cinema",
       "lesson": "The seat-page Grand Total is not the payable amount: after PROCEED the food & drinks (F&B) step's Booking Summary adds Online Handling Fees. Read the payable total there."
     }
-  ]
+  ],
+  "routes": {
+    "_comment": "Verified by tools/diagnose.py on 2026-12-13 (acceptance/diag-vox-scene.md): these sites refuse automated browsers (Akamai/Cloudflare bot protection) while normal browsers get in. Nawa does not automate them; listings via honest direct retrieval where allowed, booking in guided mode (customer taps, Nawa guides).",
+    "scenecinemas.sa": "guided",
+    "ksa.voxcinemas.com": "guided"
+  }
 }

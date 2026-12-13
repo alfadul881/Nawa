@@ -591,3 +591,75 @@ def test_purchase_with_secure_in_app_browser(site_url):
     final = next(e for e in run.events if e["type"] == "final")
     assert final.get("booking") and final["booking"]["reference"] == "NW48213", final
     assert not any(sec in json.dumps(run.events) for sec in (SECRETS[0], SECRETS[1], SECRETS[3]))
+
+
+def test_guided_browser_customer_taps_nawa_guides(tmp_path):
+    """Guided mode: an ordinary browser streamed to the app; the customer's tap reaches the page; Nawa's guidance
+    reads the screen (no page scripting) and saves a confirmation screen."""
+    import urllib.parse
+    import uvicorn
+    import websockets
+    from nawa import server
+    from nawa.guided import GUIDED, GuidedBrowser, guide
+    html = ("<html><head><title>start</title></head><body style='margin:0'>"
+            "<button style='width:100vw;height:100vh' onclick=\"document.title='tapped'\">Book</button></body></html>")
+    url = "data:text/html," + urllib.parse.quote(html)
+
+    async def fake_g(purpose, model, system, messages, tools, **k):
+        assert purpose == "guided" and messages[0]["content"][1]["type"] == "image"
+        return LLMResult(json.dumps({"say": "Booking confirmed, reference ABC123.", "facts": ["ref ABC123"],
+                                     "stage": "confirmation"}), [], "end_turn", model, {"input_tokens": 10, "output_tokens": 5})
+
+    async def go():
+        g = GuidedBrowser(url, "test", "TestCine", "c7")
+        await g.start(extra_args=["--headless=new", "--no-sandbox"])
+        GUIDED[g.id] = g
+        srv = uvicorn.Server(uvicorn.Config(server.app, port=8798, log_level="warning", lifespan="off"))
+        st = asyncio.create_task(srv.serve())
+        await asyncio.sleep(1)
+        async with websockets.connect(f"ws://127.0.0.1:8798/api/guided/{g.id}/stream") as ws:
+            first = json.loads(await asyncio.wait_for(ws.recv(), 10))
+            assert first["t"] == "frame" and first["img"]
+            for t in ("mousePressed", "mouseReleased"):
+                await ws.send(json.dumps({"t": "mouse", "type": t, "x": 0.5, "y": 0.5}))
+            await asyncio.sleep(1)
+        h = await g.send("Page.getNavigationHistory")
+        title = h["entries"][h["currentIndex"]]["title"]
+        llm.set_fake_provider(fake_g)
+        out = await guide(g)
+        llm.set_fake_provider(None)
+        g.close()
+        srv.should_exit = True
+        await st
+        return title, out
+
+    title, out = asyncio.run(go())
+    assert title == "tapped", title
+    assert out["stage"] == "confirmation" and out["saved"].endswith(".jpg")
+
+
+def test_verified_automation_refusal_means_guided_not_automated():
+    """Sites verified to refuse automated browsers are never automated again: listings via direct retrieval or
+    secondary sources, booking offered in guided mode."""
+    from nawa.worker import Task, Worker
+    store = get_store()
+    store.route_set("127.0.0.1", "guided")
+    opened = []
+
+    async def fake_fin(purpose, model, system, messages, tools, **k):
+        c = messages[0]["content"]
+        opened.append(c if isinstance(c, str) else c[0]["text"])
+        return LLMResult("", [ToolCall("1", "finish", {"status": "partial", "summary": "x", "lessons": []})], "tool_use", model,
+                         {"input_tokens": 10, "output_tokens": 1})
+    llm.set_fake_provider(fake_fin)
+    run = Run("c8", "x")
+
+    async def go():
+        w = Worker(run, Task(title="Guided", goal="x", start_url="http://127.0.0.1:59999/"), "w0")
+        await w.run_task()
+        await hub.close()
+    asyncio.run(go())
+    llm.set_fake_provider(None)
+    store.route_set("127.0.0.1", "")
+    assert "127.0.0.1" in run.guided_domains
+    assert not any(e["type"] == "screen" and e.get("url", "").startswith("http://127.0.0.1:59999") for e in run.events)

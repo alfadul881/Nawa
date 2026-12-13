@@ -86,3 +86,5 @@ body:not(.dev) .dev-only{display:none!important}
 #rb-kb{position:absolute;opacity:0;width:1px;height:1px;left:-10px}
 .rb-box .row{display:flex;gap:8px;align-items:center}.rb-box .row .muted{flex:1}
 .rb-box button{padding:6px 12px;border-radius:8px;border:1px solid var(--line);cursor:pointer}
+.rb-guide{background:#eef6f6;border:1px solid #cfe3e3;border-radius:8px;padding:6px 10px;font-size:14px;unicode-bidi:plaintext}
+.rb-guide[hidden]{display:none}

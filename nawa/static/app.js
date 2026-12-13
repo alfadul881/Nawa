@@ -204,7 +204,53 @@ function openSecureBrowser(runId, ev) {
   $('#rb-done').onclick = () => fetch(`/api/runs/${runId}/resume`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ done: true }) });
   $('#rb-hide').onclick = () => { box.hidden = true; };
 }
-function closeSecureBrowser() { if (rb) { try { rb.ws.close(); } catch (e) {} } rb = null; $('#rb').hidden = true; $('#rb-img').removeAttribute('src'); }
+// ---- guided browsing: sites that refuse automated browsers; the customer taps, Nawa guides ----
+async function startGuided(g) {
+  addMsg('assistant', isAr(lastRequest) ? `أفتح لك ${g.provider} هنا. أنت تضغط وأنا أوجهك خطوة بخطوة.` : `Opening ${g.provider} here. You tap, I'll guide you step by step.`);
+  const r = await fetch('/api/guided/start', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url: g.url, provider: g.provider, goal: lastRequest, conversation_id: cid }) });
+  if (!r.ok) { addMsg('assistant', 'I couldn’t open it right now.'); return; }
+  const { guided_id } = await r.json();
+  if (rb) rb.ws.close();
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const ws = new WebSocket(`${proto}://${location.host}/api/guided/${guided_id}/stream`);
+  rb = { runId: 'g-' + guided_id, ws };
+  const box = $('#rb'), img = $('#rb-img'), kb = $('#rb-kb');
+  $('#rb-what').textContent = g.provider + ' · you tap, Nawa guides';
+  $('#rb-guide').hidden = false; $('#rb-ask').hidden = false; $('#rb-back').hidden = false;
+  $('#rb-say').textContent = isAr(lastRequest) ? 'لحظة، أشوف الصفحة…' : 'One moment, looking at the page…';
+  $('#rb-done').textContent = 'Close';
+  box.hidden = false;
+  let lastGuide = 0, guiding = false;
+  const ask = async () => {
+    if (guiding) return; guiding = true; lastGuide = Date.now();
+    try { const a = await (await fetch(`/api/guided/${guided_id}/guide`, { method: 'POST' })).json();
+      if (a.say) $('#rb-say').textContent = a.say;
+      if (a.saved) addMsg('assistant', (isAr(lastRequest) ? 'حفظت صفحة التأكيد: ' : 'Saved the confirmation page: ') + a.saved);
+    } catch (e) {} finally { guiding = false; }
+  };
+  setTimeout(ask, 5000);
+  ws.onmessage = (m) => {
+    const d = JSON.parse(m.data);
+    if (d.t === 'frame') { img.src = 'data:image/jpeg;base64,' + d.img; $('#rb-url').textContent = d.url || ''; }
+    if (d.t === 'nav' && Date.now() - lastGuide > 6000) setTimeout(ask, 3000);
+  };
+  const pos = (e) => { const b = img.getBoundingClientRect(); return { x: (e.clientX - b.left) / b.width, y: (e.clientY - b.top) / b.height }; };
+  const sendJ = (o) => ws.readyState === 1 && ws.send(JSON.stringify(o));
+  img.onmousedown = (e) => { e.preventDefault(); sendJ({ t: 'mouse', type: 'mousePressed', ...pos(e) }); };
+  img.onmouseup = (e) => { e.preventDefault(); sendJ({ t: 'mouse', type: 'mouseReleased', ...pos(e) }); kb.focus({ preventScroll: true }); };
+  img.onwheel = (e) => { e.preventDefault(); sendJ({ t: 'wheel', ...pos(e), dx: e.deltaX, dy: e.deltaY }); };
+  kb.oninput = () => { if (kb.value) { sendJ({ t: 'text', text: kb.value }); kb.value = ''; } };
+  kb.onkeydown = (e) => { if (['Enter', 'Backspace', 'Tab', 'Escape', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Delete'].includes(e.key)) { e.preventDefault(); sendJ({ t: 'key', key: e.key }); } };
+  $('#rb-keyboard').onclick = () => kb.focus();
+  $('#rb-ask').onclick = ask;
+  $('#rb-back').onclick = () => sendJ({ t: 'back' });
+  $('#rb-hide').onclick = () => { box.hidden = true; };
+  $('#rb-done').onclick = () => { fetch(`/api/guided/${guided_id}/close`, { method: 'POST' }); closeSecureBrowser(); };
+}
+
+function closeSecureBrowser() { if (rb) { try { rb.ws.close(); } catch (e) {} } rb = null; $('#rb').hidden = true; $('#rb-img').removeAttribute('src');
+  $('#rb-guide').hidden = true; $('#rb-ask').hidden = true; $('#rb-back').hidden = true; $('#rb-done').textContent = 'Done'; }
 
 function renderBooking(b, runId) {
   const c = document.createElement('div'); c.className = 'card booking'; c.dir = 'auto';
@@ -257,6 +303,13 @@ function renderFinal(ev, runId, interim) {
       o.appendChild(d);
       g.appendChild(o);
     });
+    chat.appendChild(g); added.push(g);
+  }
+  if (!interim && ev.guided && ev.guided.length) {
+    const g = document.createElement('div'); g.className = 'options';
+    ev.guided.forEach((x) => { const b = document.createElement('button'); b.className = 'book';
+      b.textContent = isAr(lastRequest) ? `افتح ${x.provider} معي (أنت تضغط وأنا أوجهك)` : `Book on ${x.provider} together (you tap, I guide)`;
+      b.onclick = () => startGuided(x); const o = document.createElement('div'); o.className = 'option'; o.appendChild(b); g.appendChild(o); });
     chat.appendChild(g); added.push(g);
   }
   if (!interim && ev.unknowns && ev.unknowns.length) {

@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from .browser import hub
-from .remote import remote_browser
+from .remote import guided_stream, remote_browser
 from .config import settings
 from .events import RUNS, Run, conversation_runs as _conv_runs, load_run
 from .orchestrator import CONVERSATIONS, handle_authorized, handle_message
@@ -166,6 +166,68 @@ async def remote(ws: WebSocket, run_id: str):
         await remote_browser(ws, run)
     except WebSocketDisconnect:
         pass
+
+
+class GuidedIn(BaseModel):
+    url: str
+    goal: str = ""
+    provider: str = ""
+    conversation_id: str = ""
+
+
+@app.post("/api/guided/start")
+async def guided_start(body: GuidedIn):
+    # A site that refuses automated browsers: the customer browses it in a normal browser streamed into the app and
+    # Nawa guides (guided.py). Only official cinema sites known to Nawa.
+    from .entities import OFFICIAL_SITES
+    from .guided import GUIDED, GuidedBrowser
+    from .browser import domain_of
+    allowed = {domain_of(u) for u in OFFICIAL_SITES.values()}
+    if domain_of(body.url) not in allowed:
+        raise HTTPException(400, "guided browsing is offered for known cinema sites only")
+    for old in [g for g in GUIDED.values() if g.conversation_id == body.conversation_id]:
+        old.close()
+        GUIDED.pop(old.id, None)
+    g = GuidedBrowser(body.url, body.goal, body.provider, body.conversation_id)
+    try:
+        await g.start()
+    except Exception as e:
+        raise HTTPException(503, f"could not start the browser: {e}")
+    GUIDED[g.id] = g
+    return {"guided_id": g.id}
+
+
+@app.websocket("/api/guided/{gid}/stream")
+async def guided_ws(ws: WebSocket, gid: str):
+    from .guided import GUIDED
+    g = GUIDED.get(gid)
+    await ws.accept()
+    if not g or g.closed:
+        await ws.close(code=4404)
+        return
+    try:
+        await guided_stream(ws, g)
+    except WebSocketDisconnect:
+        pass
+
+
+@app.post("/api/guided/{gid}/guide")
+async def guided_guide(gid: str):
+    from .guided import GUIDED, guide
+    from .orchestrator import _dialect_block
+    g = GUIDED.get(gid)
+    if not g or g.closed:
+        raise HTTPException(404)
+    return await guide(g, _dialect_block())
+
+
+@app.post("/api/guided/{gid}/close")
+def guided_close(gid: str):
+    from .guided import GUIDED
+    g = GUIDED.pop(gid, None)
+    if g:
+        g.close()
+    return {"closed": True}
 
 
 @app.get("/api/greeting")

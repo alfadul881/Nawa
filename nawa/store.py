@@ -86,6 +86,9 @@ class Store:
             return
         for item in data.get("lessons", []):
             self.add_lesson(item["domain"], item.get("category", ""), item["lesson"], True)
+        for dom, route in data.get("routes", {}).items():
+            if not dom.startswith("_") and not self.route_get(dom):
+                self.route_set(dom, route)
 
     def _purge_transient_lessons(self) -> None:
         """Startup hygiene: drop transient-state lessons, lessons for never-loaded domains, and near-duplicates."""

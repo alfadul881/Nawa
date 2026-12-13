@@ -95,3 +95,68 @@ async def remote_browser(ws: WebSocket, run) -> None:
                 await cdp.detach()
             except Exception:
                 pass
+
+
+async def guided_stream(ws: WebSocket, g) -> None:
+    """Stream a guided browser (the customer drives; see guided.py) and forward the customer's input to it."""
+    frames: asyncio.Queue = asyncio.Queue(maxsize=2)
+
+    def on_event(m):
+        meth = m.get("method")
+        if meth == "Page.screencastFrame":
+            asyncio.ensure_future(g.send("Page.screencastFrameAck", {"sessionId": m["params"]["sessionId"]}))
+            if frames.full():
+                try:
+                    frames.get_nowait()
+                except asyncio.QueueEmpty:
+                    pass
+            frames.put_nowait(m["params"])
+        elif meth == "Page.frameNavigated" and not m["params"]["frame"].get("parentId"):
+            asyncio.ensure_future(ws.send_text(json.dumps({"t": "nav", "url": m["params"]["frame"].get("url", "")[:200]})))
+    g.listeners.append(on_event)
+    await g.send("Page.startScreencast", {"format": "jpeg", "quality": 70, "maxWidth": 1280, "maxHeight": 900})
+
+    async def pump():
+        while not g.closed:
+            try:
+                p = await asyncio.wait_for(frames.get(), timeout=1.0)
+            except asyncio.TimeoutError:
+                continue
+            await ws.send_text(json.dumps({"t": "frame", "img": p["data"], "url": g.current_url[:200]}))
+
+    async def inputs():
+        while not g.closed:
+            m = json.loads(await ws.receive_text())
+            vw, vh = await g.layout()
+            if m["t"] == "mouse":
+                await g.send("Input.dispatchMouseEvent", {"type": m["type"], "x": m["x"] * vw, "y": m["y"] * vh,
+                                                          "button": "left", "clickCount": 1})
+            elif m["t"] == "wheel":
+                await g.send("Input.dispatchMouseEvent", {"type": "mouseWheel", "x": m["x"] * vw, "y": m["y"] * vh,
+                                                          "deltaX": m.get("dx", 0), "deltaY": m.get("dy", 0)})
+            elif m["t"] == "text" and m.get("text"):
+                await g.send("Input.insertText", {"text": m["text"][:200]})
+            elif m["t"] == "key" and m.get("key") in KEYS:
+                code = KEYS[m["key"]]
+                k = {"key": m["key"], "code": m["key"], "windowsVirtualKeyCode": code, "nativeVirtualKeyCode": code}
+                if m["key"] == "Enter":
+                    k["text"] = "\r"
+                await g.send("Input.dispatchKeyEvent", {"type": "keyDown", **k})
+                await g.send("Input.dispatchKeyEvent", {"type": "keyUp", **k})
+            elif m["t"] == "back":
+                h = await g.send("Page.getNavigationHistory")
+                if h["currentIndex"] > 0:
+                    await g.send("Page.navigateToHistoryEntry", {"entryId": h["entries"][h["currentIndex"] - 1]["id"]})
+
+    tasks = [asyncio.create_task(pump()), asyncio.create_task(inputs())]
+    try:
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        for t in tasks:
+            t.cancel()
+        if on_event in g.listeners:
+            g.listeners.remove(on_event)
+        try:
+            await g.send("Page.stopScreencast", timeout=3)
+        except Exception:
+            pass

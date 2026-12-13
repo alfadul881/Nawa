@@ -332,6 +332,7 @@ async def handle_message(run: Run, text: str) -> None:
         history.append({"role": "assistant", "content": final["message"] + "\nOptions: " +
                         json.dumps([{k: r.get(k, '') for k in ('label', 'title', 'when', 'price', 'url')} for r in final["recommendations"]], ensure_ascii=False)})
         LAST_OFFERS[run.conversation_id] = final.get("recommendations", [])
+        final["guided"] = _guided_offers(run)
         final["workers"] = [{"title": r.title, "status": r.status, "steps": r.steps, "findings": len(r.findings),
                              "duration_s": r.duration_s, "error": r.error, "summary": r.summary} for r in results]
         run.emit("final", **final)
@@ -364,13 +365,24 @@ async def handle_message(run: Run, text: str) -> None:
         run.emit("done", status=status)
 
 
+def _guided_offers(run: Run) -> list[dict]:
+    from .entities import OFFICIAL_SITES
+    doms = getattr(run, "guided_domains", set())
+    return [{"provider": p, "url": u} for p, u in OFFICIAL_SITES.items() if domain_of(u) in doms]
+
+
 async def _synthesize(run: Run, text: str, plan: dict, results: list[WorkerResult], partial_note: str = "",
                       model: str | None = None) -> dict:
     payload = []
     for r in results:
         payload.append({"task": r.title, "status": r.status, "summary": r.summary, "error": r.error,
                         "sites_visited": sorted(set(r.domains))[:10], "findings": r.findings})
-    user = (f"CUSTOMER REQUEST: {text}\nRESOLVED: {plan.get('constraints', '')}\nASSUMPTIONS: {plan.get('assumptions', [])}\n"
+    guided = _guided_offers(run)
+    gnote = ("\nGUIDED BOOKING AVAILABLE (these chains' sites don't allow automated browsers; the customer can open the "
+             "site inside Nawa, tap through it themselves and Nawa guides them, recommends seats and saves the tickets): "
+             + ", ".join(x["provider"] for x in guided) + ". Mention it in one short line for the customer's preferred chain "
+             "if it is one of these, instead of saying its site wouldn't open.") if guided else ""
+    user = (f"CUSTOMER REQUEST: {text}\nRESOLVED: {plan.get('constraints', '')}\nASSUMPTIONS: {plan.get('assumptions', [])}{gnote}\n"
             f"LANGUAGE: {plan.get('language', '')}\n{_dialect_block()}\n{partial_note}\n\nWORKER RESULTS:\n{json.dumps(payload, ensure_ascii=False)[:60000]}")
     try:
         res = await complete(run_id=run.id, purpose="synthesis" if not partial_note else "early_answer",
