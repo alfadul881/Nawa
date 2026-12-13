@@ -10,3 +10,1192 @@ INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
 INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
 INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
 INFO:     127.0.0.1:57794 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /static/style.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57800 - "GET /static/app.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57802 - "GET /sw.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57800 - "GET /api/conversations/c8yvckk2l0/runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57802 - "GET /static/manifest.webmanifest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57804 - "GET /static/icon-192.png HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57800 - "GET /api/greeting HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57800 - "GET /api/greeting HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57800 - "POST /api/chat HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52073 - "GET /api/runs/65e2d8ec73f4/events HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49296 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49296 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50234 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:18,872 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w0?s=1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:27,643 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:41:27,860 INFO nawa.worker: run=65e2d8ec73f4 w0 step=1 model=claude-haiku-5-5 search_web {"query": "Scene Cinemas Jeddah Avengers Doomsday showtimes"} -> [{"title": "Avengers: Doomsday showtimes, book tickets - Scene Cinemas KSA", "url": "https://www.scenecinemas.sa/movies/avengers-doomsday", "snippet": "Official
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w0?s=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:29,451 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:41:29,475 INFO nawa.worker: run=65e2d8ec73f4 w0 step=2 model=claude-haiku-5-5 search_web {"query": "Scene Cinemas Jeddah Avengers Doomsday showtimes 19 December 2026"} -> [{"title": "Avengers: Doomsday showtimes, book tickets - Scene Cinemas KSA", "url": "https://www.scenecinemas.sa/movies/avengers-doomsday", "snippet": "Official
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w0?s=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:31,684 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:41:31,899 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:41:32,709 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:41:32,792 INFO nawa.worker: run=65e2d8ec73f4 w0 step=3 model=claude-haiku-5-5 search_web {"query": "Scene Cinemas Jeddah showtimes Avengers Doomsday Saturday"} -> [{"title": "Avengers: Doomsday showtimes, book tickets - Scene Cinemas KSA", "url": "https://www.scenecinemas.sa/movies/avengers-doomsday", "snippet": "Official
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w0?s=4 HTTP/1.1" 200 OK
+2026-12-13 01:41:33,219 INFO nawa.worker: run=65e2d8ec73f4 w2 step=1 model=claude-haiku-5-5 choose_city {"city": "Jeddah"} -> {"city": "Jeddah", "chosen": "Jeddah 6 cinemas", "steps": [{"action": "chose", "text": "Jeddah 6 cinemas"}], "note": "Location chosen. Re-open the page you need
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:35,219 INFO nawa.worker: run=65e2d8ec73f4 w2 step=1 model=claude-haiku-5-5 wait {"seconds": 2} -> Waited 2.0s.
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:35,340 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w2?s=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49294 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:37,737 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:40,030 INFO nawa.worker: run=65e2d8ec73f4 w2 step=2 model=claude-haiku-5-5 goto {"url": "https://www.muvicinemas.com/en/cinemas/mall-of-arabia-jeddah"} -> Opened https://www.muvicinemas.com/en/cinemas/mall-of-arabia-jeddah (HTTP 200)
+2026-12-13 01:41:40,030 INFO nawa.worker: run=65e2d8ec73f4 w2 step=2 model=claude-haiku-5-5 fetch_page {"url": "https://www.muvicinemas.com/en/movies/avengers-doomsday"} -> skipped: the page changed after your previous action; re-read the new page first
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w2?s=3 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:41,427 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:41:41,497 INFO nawa.worker: run=65e2d8ec73f4 w0 step=4 model=claude-haiku-5-5 search_web {"query": "Scene Cinemas Jeddah cinema showtimes Avengers Doomsday"} -> [{"title": "Avengers: Doomsday showtimes, book tickets - Scene Cinemas KSA", "url": "https://www.scenecinemas.sa/movies/avengers-doomsday", "snippet": "Official
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w0?s=5 HTTP/1.1" 200 OK
+2026-12-13 01:41:41,701 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:41:43,112 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:43,444 INFO nawa.worker: run=65e2d8ec73f4 w3 step=1 model=claude-haiku-5-5 read_seat_map {"need": 5} -> {"found": true, "legend": ["Available=available (clear)", "Selected=selected (rgb(204, 30, 45))", "Occupied=unavailable (rgb(113, 113, 122))", "House Seat=unava
+2026-12-13 01:41:43,445 INFO nawa.worker: run=65e2d8ec73f4 w3 step=1 model=claude-haiku-5-5 record_finding {"kind": "screening", "summary": "Empire Jeddah - Al Andalus Mall: Avengers: Doomsday PG15 English 2D, Sat 19 Dec 2026 06:00 PM - 08:45 PM", "details": "cinema= -> recorded
+2026-12-13 01:41:43,921 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:45,441 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:41:46,243 INFO nawa.worker: run=65e2d8ec73f4 w4 step=1 model=claude-haiku-5-5 record_finding {"kind": "discount", "summary": "Riyad Bank credit card VOX cinema offer: Buy One Get One free ticket, max 2 free tickets per month; valid 1 Sep 2026 to 1 Sep 2 -> recorded
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:47,183 INFO nawa.worker: run=65e2d8ec73f4 w2 step=3 model=claude-haiku-5-5 click {"id": 9} -> Clicked [9] "Show Times". WARNING: no visible change on the page after this click.
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:48,801 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:41:49,185 INFO nawa.worker: run=65e2d8ec73f4 w2 step=3 model=claude-haiku-5-5 wait {"seconds": 2} -> Waited 2.0s.
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w2?s=4 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:50,589 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:41:50,629 INFO nawa.worker: run=65e2d8ec73f4 w0 step=5 model=claude-haiku-5-5 search_web {"query": "Scene Cinemas Jeddah Avengers Doomsday showtimes aggregator"} -> [{"title": "Avengers: Doomsday showtimes, book tickets - Scene Cinemas KSA", "url": "https://www.scenecinemas.sa/movies/avengers-doomsday", "snippet": "Official
+2026-12-13 01:41:51,254 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:54,240 INFO nawa.worker: run=65e2d8ec73f4 w4 step=1 model=claude-haiku-5-5 goto {"url": "https://www.riyadbank.com/muvi-v2"} -> Opened https://www.riyadbank.com/muvi-v2 (HTTP 200)
+2026-12-13 01:41:55,289 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:41:55,550 INFO nawa.worker: run=65e2d8ec73f4 w0 step=6 model=claude-haiku-5-5 finish {"status": "blocked", "summary": "Could not access Scene Cinemas. scenecinemas.sa returns a Cloudflare \"Sorry, you have been blocked\" page (Ray ID a6903c755a5 -> finished
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:56,617 INFO nawa.worker: run=65e2d8ec73f4 w2 step=4 model=claude-haiku-5-5 choose_city {"city": "Jeddah"} -> {"city": "Jeddah", "chosen": "Jeddah 6 cinemas", "steps": [{"action": "chose", "text": "Jeddah 6 cinemas"}], "note": "Location chosen. Re-open the page you need
+2026-12-13 01:41:57,041 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:41:57,066 INFO nawa.worker: run=65e2d8ec73f4 w1 step=1 model=claude-haiku-5-5 find_text {"query": "Sat 19 Dec"} -> Elements matching 'Sat 19 Dec' (0):
+
+
+Text matches (1):
+ together to confront a catastrophic danger that could destroy everything they know. AVENGERS: DOOMSDAY 
+2026-12-13 01:41:57,447 INFO nawa.worker: run=65e2d8ec73f4 w2 step=4 model=claude-haiku-5-5 fetch_page {"url": "https://www.muvicinemas.com/en/movies/avengers-doomsday"} -> FETCHED https://www.muvicinemas.com/en/movies/avengers-doomsday (HTTP 200, plain retrieval)
+TEXT: AVENGERS: DOOMSDAY | Book Tickets | muvi Cinemas Saudi Arabia 
+2026-12-13 01:41:57,670 INFO nawa.worker: run=65e2d8ec73f4 w1 step=1 model=claude-haiku-5-5 fetch_page {"url": "https://ksa.voxcinemas.com/movies/avengers-doomsday?d=20261219"} -> FETCHED https://ksa.voxcinemas.com/movies/avengers-doomsday?d=20261219 (HTTP 200, plain retrieval)
+TEXT: Avengers: Doomsday | Now Showing | Book Tickets | VOX C
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w2?s=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w1?s=2 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:58,636 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:41:58,661 INFO nawa.worker: run=65e2d8ec73f4 w4 step=2 model=claude-haiku-5-5 record_finding {"kind": "unavailable", "summary": "Riyad Bank credit card Muvi offer (second ticket free) is EXPIRED for 2026-12-19: page states valid until 28/02/2026", "deta -> recorded
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:41:59,805 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:01,621 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:42:01,663 INFO nawa.worker: run=65e2d8ec73f4 w4 step=2 model=claude-haiku-5-5 search_web {"query": "Scene Cinemas Meem card offer Saudi 2026 buy one get one"} -> [{"title": "Offers - meem", "url": "https://meem.com.sa/offers/", "snippet": "Buy 1, Get 1 FREE at Scene Cinemas with meem credit cards, listed on the official 
+2026-12-13 01:42:01,663 INFO nawa.worker: run=65e2d8ec73f4 w4 step=2 model=claude-haiku-5-5 search_web {"query": "Al Rajhi bank cinema discount Scene Cinemas Jeddah credit card offer"} -> skipped: the page changed after your previous action; re-read the new page first
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:02,567 INFO nawa.worker: run=65e2d8ec73f4 w2 step=5 model=claude-haiku-5-5 goto {"url": "https://www.muvicinemas.com/en/movies/avengers-doomsday"} -> Opened https://www.muvicinemas.com/en/movies/avengers-doomsday (HTTP 200)
+2026-12-13 01:42:02,567 INFO nawa.worker: run=65e2d8ec73f4 w2 step=5 model=claude-haiku-5-5 wait {"seconds": 3} -> skipped: the page changed after your previous action; re-read the new page first
+2026-12-13 01:42:04,100 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:05,015 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:42:05,052 INFO nawa.worker: run=65e2d8ec73f4 w1 step=2 model=claude-haiku-5-5 record_finding {"kind": "screening", "summary": "Avengers: Doomsday, Sat 19 Dec 2026, Jeddah Park (Jeddah) Premier at or after 18:00: 6:00pm, 7:30pm, 8:30pm, 9:00pm, 10:30pm,  -> recorded
+2026-12-13 01:42:05,052 INFO nawa.worker: run=65e2d8ec73f4 w1 step=2 model=claude-haiku-5-5 record_finding {"kind": "screening", "summary": "Avengers: Doomsday, Sat 19 Dec 2026, Red Sea Mall (Jeddah) at or after 18:00: GOLD 8:50pm, 9:25pm, 11:50pm; Standard 7:00pm, 7 -> recorded
+2026-12-13 01:42:05,066 INFO nawa.worker: run=65e2d8ec73f4 w4 step=3 model=claude-haiku-5-5 fetch_page {"url": "https://meem.com.sa/offers/"} -> FETCHED https://meem.com.sa/offers/ (HTTP 200, plain retrieval)
+TEXT: Offers | meem Digital Banking - Kingdom of Saudi Arabia --> Financing & Savings Products P
+2026-12-13 01:42:05,285 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w1?s=3 HTTP/1.1" 200 OK
+2026-12-13 01:42:05,406 INFO nawa.worker: run=65e2d8ec73f4 w3 step=2 model=claude-haiku-5-5 check_seats_total {"seats": ["E8", "E7", "E6", "E5", "E4"]} -> {"requested": ["E8", "E7", "E6", "E5", "E4"], "dismissed_overlays": ["Close", "Close"], "selected_after_click": ["E8", "E7", "E6", "E5", "E4"], "selection_verif
+2026-12-13 01:42:05,407 INFO nawa.worker: run=65e2d8ec73f4 w3 step=2 model=claude-haiku-5-5 find_text {"query": "Sat, 19 Dec"} -> Elements matching 'Sat, 19 Dec' (0):
+
+
+Text matches (1):
+ 10 9 8 7 6 5 4 3 2 1 F PREMIUM(35 εñÇ) G 10 9 8 7 6 5 4 3 2 1 G Available Selected Occupied House Seat B
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w3?s=3 HTTP/1.1" 200 OK
+2026-12-13 01:42:05,939 INFO nawa.worker: run=65e2d8ec73f4 w4 step=3 model=claude-haiku-5-5 fetch_page {"url": "https://www.riyadbank.com/personal-banking/cards/offers"} -> FETCHED https://www.riyadbank.com/personal-banking/cards/offers (HTTP 200, plain retrieval)
+TEXT: Offers | Riyad Bank Skip to Main Content Offers Personal Priva
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:08,071 INFO nawa.worker: run=65e2d8ec73f4 w2 step=6 model=claude-haiku-5-5 goto {"url": "https://www.muvicinemas.com/en/cinemas/the-village-jeddah"} -> Opened https://www.muvicinemas.com/en/cinemas/the-village-jeddah (HTTP 200)
+2026-12-13 01:42:08,071 INFO nawa.worker: run=65e2d8ec73f4 w2 step=6 model=claude-haiku-5-5 fetch_page {"url": "https://www.muvicinemas.com/en/cinemas/mall-of-arabia-jeddah"} -> skipped: the page changed after your previous action; re-read the new page first
+2026-12-13 01:42:08,268 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:08,710 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:42:08,732 INFO nawa.worker: run=65e2d8ec73f4 w4 step=4 model=claude-haiku-5-5 fetch_page {"url": "https://meem.com.sa/offers/"} -> NOT FETCHED AGAIN: you already have this page's content above; it will not change. Try a different URL (e.g. a link or data endpoint listed in it) or finish wit
+2026-12-13 01:42:09,132 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:10,924 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:14,070 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:42:14,125 INFO nawa.worker: run=65e2d8ec73f4 w4 step=4 model=claude-haiku-5-5 search_web {"query": "Scene Cinemas meem credit card buy one get one terms maximum tickets validity"} -> [{"title": "Offers - meem", "url": "https://meem.com.sa/offers/", "snippet": "Official meem page listing the Buy 1, Get 1 FREE offer at Scene Cinemas for meem c
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w4?s=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:16,396 INFO nawa.worker: run=65e2d8ec73f4 w2 step=7 model=claude-haiku-5-5 click {"id": 9} -> Clicked [9] "Show Times".
+2026-12-13 01:42:16,642 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:17,974 INFO nawa.worker: run=65e2d8ec73f4 w4 step=5 model=claude-haiku-5-5 fetch_page {"url": "https://meem.com.sa/media/3q4fzdbk/scene-cinema-offer-terms-and-conditions.pdf"} -> FETCHED https://meem.com.sa/media/3q4fzdbk/scene-cinema-offer-terms-and-conditions.pdf (HTTP 200, plain retrieval)
+TEXT: %PDF-1.7 %∩┐╜∩┐╜∩┐╜∩┐╜ 1 0 obj >/Metadata 221 0
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:19,408 INFO nawa.worker: run=65e2d8ec73f4 w2 step=7 model=claude-haiku-5-5 wait {"seconds": 3} -> Waited 3.0s.
+2026-12-13 01:42:19,409 INFO nawa.worker: run=65e2d8ec73f4 w2 step=7 model=claude-haiku-5-5 find_text {"query": "Sat 19 Dec"} -> Elements matching 'Sat 19 Dec' (0):
+
+
+Text matches (0):
+
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:21,049 INFO nawa.worker: run=65e2d8ec73f4 w3 step=3 model=claude-haiku-5-5 goto {"url": "https://ksa.empirecinemas.com/en/showtimes/0"} -> Opened https://ksa.empirecinemas.com/en/showtimes/0 (HTTP 200)
+2026-12-13 01:42:21,049 INFO nawa.worker: run=65e2d8ec73f4 w3 step=3 model=claude-haiku-5-5 note {"text": "Found Sat 19 Dec 6:00PM Jeddah Al Andalus Prime seat page, 5 seats E4-E8 verified: 5x35 = 175 subtotal, fees 45.65 incl. Need other Sat sessions >=18: -> noted
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w3?s=4 HTTP/1.1" 200 OK
+2026-12-13 01:42:22,013 INFO nawa.worker: run=65e2d8ec73f4 w1 step=3 model=claude-haiku-5-5 goto {"url": "https://ksa.voxcinemas.com/booking/0107-110629"} -> Opened https://ksa.voxcinemas.com/booking/23fbe12e-6e32-4c9e-9f02-ad94d88608dc_0107-110629/guest/processing (HTTP 200) (via another route after a technical fail
+2026-12-13 01:42:22,013 INFO nawa.worker: run=65e2d8ec73f4 w1 step=3 model=claude-haiku-5-5 note {"text": "Jeddah sessions >=18:00 on 19 Dec to check seats: Jeddah Park Premier 6:00pm(0107-110629), 7:30pm(0107-110532), 8:30pm(0107-110581), 9:00pm(0107-11063 -> noted
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:22,449 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:42:23,164 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:23,703 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:42:23,705 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:42:23,771 INFO nawa.worker: run=65e2d8ec73f4 w4 step=5 model=claude-haiku-5-5 search_web {"query": "Al Rajhi credit card cinema discount Scene Cinemas 2026"} -> [{"title": "Muvi Cinemas - Al Rajhi Bank offer (buy one get one free)", "url": "https://www.alrajhibank.com.sa/en/Personal/Offers/CardsOffers/Travel-and-Enterta
+2026-12-13 01:42:23,784 INFO nawa.worker: run=65e2d8ec73f4 w3 step=4 model=claude-haiku-5-5 click {"id": 299} -> Clicked [299] "DEC 19 SAT".
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:25,793 INFO nawa.worker: run=65e2d8ec73f4 w3 step=4 model=claude-haiku-5-5 wait {"seconds": 2} -> Waited 2.0s.
+2026-12-13 01:42:25,794 INFO nawa.worker: run=65e2d8ec73f4 w3 step=4 model=claude-haiku-5-5 find_text {"query": "AVENGERS"} -> Elements matching 'AVENGERS' (0):
+
+
+Text matches (0):
+
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w3?s=5 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:26,745 INFO nawa.worker: run=65e2d8ec73f4 w1 step=4 model=claude-haiku-5-5 wait {"seconds": 3} -> Waited 3.0s.
+2026-12-13 01:42:27,077 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:42:27,095 INFO nawa.worker: run=65e2d8ec73f4 w3 step=5 model=claude-haiku-5-5 look {} -> Screenshot will be attached to your next turn.
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w3?s=6 HTTP/1.1" 200 OK
+2026-12-13 01:42:27,798 INFO nawa.worker: run=65e2d8ec73f4 w2 step=8 model=claude-haiku-5-5 choose_city {"city": "Jeddah"} -> {"city": "Jeddah", "chosen": "Jeddah 6 cinemas", "steps": [{"action": "chose", "text": "Jeddah 6 cinemas"}], "note": "Location chosen. Re-open the page you need
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:29,417 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:42:30,808 INFO nawa.worker: run=65e2d8ec73f4 w2 step=8 model=claude-haiku-5-5 wait {"seconds": 3} -> Waited 3.0s.
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w2?s=9 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:32,447 INFO nawa.worker: run=65e2d8ec73f4 w3 step=6 model=claude-haiku-5-5 wait {"seconds": 3} -> Waited 3.0s.
+2026-12-13 01:42:32,447 INFO nawa.worker: run=65e2d8ec73f4 w3 step=6 model=claude-haiku-5-5 find_text {"query": "Avengers"} -> Elements matching 'Avengers' (0):
+
+
+Text matches (0):
+
+2026-12-13 01:42:33,473 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:42:33,627 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:42:33,650 INFO nawa.worker: run=65e2d8ec73f4 w4 step=6 model=claude-haiku-5-5 record_finding {"kind": "discount", "summary": "meem credit card Scene Cinemas offer: Buy 1 Get 1 FREE ticket via Scene app or website; campaign 10 Apr 2026 to 31 Mar 2027 (co -> recorded
+2026-12-13 01:42:33,650 INFO nawa.worker: run=65e2d8ec73f4 w4 step=6 model=claude-haiku-5-5 record_finding {"kind": "unavailable", "summary": "Riyad Bank VOX and Muvi card offers do not apply to Scene Cinemas; Al Rajhi SEVEN offer explicitly excludes Scene", "details -> recorded
+2026-12-13 01:42:33,650 INFO nawa.worker: run=65e2d8ec73f4 w4 step=6 model=claude-haiku-5-5 finish {"status": "partial", "summary": "Only one bank offer applies to Scene Cinemas: meem credit card Buy 1 Get 1 Free (Scene app/website), valid 10 Apr 2026 to 31 M -> finished
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:34,345 INFO nawa.worker: run=65e2d8ec73f4 w1 step=4 model=claude-haiku-5-5 read_seat_map {"need": 5} -> {"found": false, "reason": "no seat grid detected on this page (try look)"}
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:36,500 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62611 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:37,739 INFO nawa.worker: run=65e2d8ec73f4 w2 step=9 model=claude-haiku-5-5 click {"id": 30} -> Clicked [30] "Select".
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:39,524 INFO nawa.worker: run=65e2d8ec73f4 w1 step=5 model=claude-haiku-5-5 wait {"seconds": 3} -> Waited 3.0s.
+2026-12-13 01:42:39,870 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:40,745 INFO nawa.worker: run=65e2d8ec73f4 w2 step=9 model=claude-haiku-5-5 wait {"seconds": 3} -> Waited 3.0s.
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w2?s=10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:42,828 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:46,648 INFO nawa.worker: run=65e2d8ec73f4 w2 step=10 model=claude-haiku-5-5 click {"id": 14} -> Clicked [14] "AVENGERS: DOOMSDAY ENGLISH Adventure ΓÇó Superhero A". Page navigated to https://www.muvicinemas.com/en/movies/avengers-doomsday?cityId=6
+2026-12-13 01:42:46,648 INFO nawa.worker: run=65e2d8ec73f4 w2 step=10 model=claude-haiku-5-5 wait {"seconds": 3} -> skipped: the page changed after your previous action; re-read the new page first
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w2?s=11 HTTP/1.1" 200 OK
+2026-12-13 01:42:47,113 INFO nawa.worker: run=65e2d8ec73f4 w1 step=5 model=claude-haiku-5-5 read_seat_map {"need": 5} -> {"found": false, "reason": "no seat grid detected on this page (try look)"}
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w1?s=6 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:48,089 INFO nawa.worker: run=65e2d8ec73f4 w3 step=7 model=claude-haiku-5-5 goto {"url": "https://ksa.empirecinemas.com/en/seats/6/1292920/11750/194"} -> Opened https://ksa.empirecinemas.com/en/seats/6/1292920/11750/194 (HTTP 200)
+2026-12-13 01:42:48,089 INFO nawa.worker: run=65e2d8ec73f4 w3 step=7 model=claude-haiku-5-5 record_finding {"kind": "screening", "summary": "Empire Jeddah - Al Andalus Mall: Avengers: Doomsday 2D English, Sat 19 Dec 2026 06:00 PM and 09:15 PM (Prime hall 11750)", "de -> recorded
+2026-12-13 01:42:48,780 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:42:49,026 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:49,854 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:42:49,900 INFO nawa.worker: run=65e2d8ec73f4 w3 step=8 model=claude-haiku-5-5 read_seat_map {"need": 5} -> {"found": true, "legend": ["Available=available (clear)", "Selected=selected (rgb(204, 30, 45))", "Occupied=unavailable (rgb(113, 113, 122))", "House Seat=unava
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:50,681 INFO nawa.worker: run=65e2d8ec73f4 w2 step=11 model=claude-haiku-5-5 click {"id": 31} -> Clicked [31] "Sat 19 Dec".
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:52,744 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:42:53,054 INFO nawa.worker: run=65e2d8ec73f4 w1 step=6 model=claude-haiku-5-5 wait {"seconds": 4} -> Waited 4.0s.
+2026-12-13 01:42:53,054 INFO nawa.worker: run=65e2d8ec73f4 w1 step=6 model=claude-haiku-5-5 look {} -> Screenshot will be attached to your next turn.
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w1?s=7 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:53,682 INFO nawa.worker: run=65e2d8ec73f4 w2 step=11 model=claude-haiku-5-5 wait {"seconds": 3} -> Waited 3.0s.
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w2?s=12 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:56,020 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:42:58,992 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:42:59,018 INFO nawa.worker: run=65e2d8ec73f4 w2 step=12 model=claude-haiku-5-5 record_finding {"kind": "screening", "summary": "Muvi, Mall of Arabia, Jeddah, Avengers: Doomsday, Sat 19 Dec 2026: showtimes 2:00 PM, 5:30 PM, 9:00 PM, 12:30 AM (after midnig -> recorded
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:01,692 INFO nawa.worker: run=65e2d8ec73f4 w2 step=12 model=claude-haiku-5-5 click {"id": 34} -> Clicked [34] "2:00 PM".
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w2?s=13 HTTP/1.1" 200 OK
+2026-12-13 01:43:02,140 INFO nawa.worker: run=65e2d8ec73f4 w3 step=9 model=claude-haiku-5-5 check_seats_total {"seats": ["E8", "E7", "E6", "E5", "E4"]} -> {"requested": ["E8", "E7", "E6", "E5", "E4"], "dismissed_overlays": ["Close"], "selected_after_click": ["E8", "E7", "E6", "E5", "E4"], "selection_verified": tru
+2026-12-13 01:43:02,164 INFO nawa.worker: run=65e2d8ec73f4 w3 step=9 model=claude-haiku-5-5 read_seat_map {"need": 5} -> {"found": true, "legend": ["Available=available (clear)", "Selected=selected (rgb(204, 30, 45))", "Occupied=unavailable (rgb(113, 113, 122))", "House Seat=unava
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w3?s=10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:05,886 INFO nawa.worker: run=65e2d8ec73f4 w1 step=7 model=claude-haiku-5-5 click {"id": 1} -> Clicked [1] "Accept All Cookies". WARNING: no visible change on the page after this click.
+2026-12-13 01:43:06,026 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:06,590 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:08,896 INFO nawa.worker: run=65e2d8ec73f4 w1 step=7 model=claude-haiku-5-5 wait {"seconds": 3} -> Waited 3.0s.
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:11,469 INFO nawa.worker: run=65e2d8ec73f4 w2 step=13 model=claude-haiku-5-5 click {"id": 61} -> Clicked [61] "Agree". Page navigated to https://www.muvicinemas.com/en/movies/avengers-doomsday/booking
+2026-12-13 01:43:11,469 INFO nawa.worker: run=65e2d8ec73f4 w2 step=13 model=claude-haiku-5-5 wait {"seconds": 2} -> skipped: the page changed after your previous action; re-read the new page first
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w2?s=14 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:13,749 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:13,802 INFO nawa.worker: run=65e2d8ec73f4 w2 step=14 model=claude-haiku-5-5 read_seat_map {"need": 5} -> {"found": true, "legend": ["Available=available (rgb(248, 248, 248))", "Reserved=unavailable (rgb(191, 199, 206))", "Selected=selected (rgb(140, 44, 155))", "Wh
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w2?s=15 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:14,597 INFO nawa.worker: run=65e2d8ec73f4 w3 step=10 model=claude-haiku-5-5 goto {"url": "https://ksa.empirecinemas.com/en/seats/6/1292908/11750/194"} -> Opened https://ksa.empirecinemas.com/en/seats/6/1292908/11750/194 (HTTP 200)
+2026-12-13 01:43:14,598 INFO nawa.worker: run=65e2d8ec73f4 w3 step=10 model=claude-haiku-5-5 find_text {"query": "Sat, 19 Dec"} -> Elements matching 'Sat, 19 Dec' (0):
+
+
+Text matches (1):
+ 10 9 8 7 6 5 4 3 2 1 F PREMIUM(35 εñÇ) G 10 9 8 7 6 5 4 3 2 1 G Available Selected Occupied House Seat B
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:16,387 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:16,480 INFO nawa.worker: run=65e2d8ec73f4 w1 step=7 model=claude-haiku-5-5 read_seat_map {"need": 5} -> {"found": false, "reason": "no seat grid detected on this page (try look)"}
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:17,447 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:17,470 INFO nawa.worker: run=65e2d8ec73f4 w3 step=11 model=claude-haiku-5-5 look {} -> Screenshot will be attached to your next turn.
+2026-12-13 01:43:17,501 INFO nawa.worker: run=65e2d8ec73f4 w3 step=11 model=claude-haiku-5-5 read_seat_map {"need": 5} -> {"found": true, "legend": ["Available=available (clear)", "Selected=selected (rgb(204, 30, 45))", "Occupied=unavailable (rgb(113, 113, 122))", "House Seat=unava
+2026-12-13 01:43:18,600 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:19,010 INFO nawa.worker: run=65e2d8ec73f4 w2 step=15 model=claude-haiku-5-5 click {"id": 12} -> Clicked [12] "5:30 PM".
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:20,977 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:21,233 INFO nawa.worker: run=65e2d8ec73f4 w3 step=12 model=claude-haiku-5-5 find_text {"query": "PM"} -> Elements matching 'PM' (0):
+
+
+Text matches (2):
+ 1 F PREMIUM(35 εñÇ) G 10 9 8 7 6 5 4 3 2 1 G Available Selected Occupied House Seat Booking Summary AVENGERS: DOO
+2026-12-13 01:43:21,235 INFO nawa.worker: run=65e2d8ec73f4 w2 step=15 model=claude-haiku-5-5 wait {"seconds": 2} -> Waited 2.0s.
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w2?s=16 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:24,159 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:24,195 INFO nawa.worker: run=65e2d8ec73f4 w2 step=16 model=claude-haiku-5-5 read_seat_map {"need": 5} -> {"found": true, "legend": ["Available=available (rgb(248, 248, 248))", "Reserved=unavailable (rgb(191, 199, 206))", "Selected=selected (rgb(140, 44, 155))", "Wh
+2026-12-13 01:43:24,195 INFO nawa.worker: run=65e2d8ec73f4 w2 step=16 model=claude-haiku-5-5 find_text {"query": "Sat 19, Dec"} -> Elements matching 'Sat 19, Dec' (0):
+
+
+Text matches (1):
+nder Experiences Cinemas Offers Login / Sign Up Show Times Select Seats 07 : 46 Min left AVENGERS: DOOM
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w2?s=17 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:28,206 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:28,421 INFO nawa.worker: run=65e2d8ec73f4 w1 step=8 model=claude-haiku-5-5 click {"id": 4} -> Clicked [4] "Edit".
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:29,370 INFO nawa.worker: run=65e2d8ec73f4 w3 step=12 model=claude-haiku-5-5 goto {"url": "https://ksa.empirecinemas.com/en/seats/6/1253435/11750/204"} -> Opened https://ksa.empirecinemas.com/en/seats/6/1253435/11750/204 (HTTP 200)
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w3?s=13 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:31,425 INFO nawa.worker: run=65e2d8ec73f4 w1 step=8 model=claude-haiku-5-5 wait {"seconds": 3} -> Waited 3.0s.
+2026-12-13 01:43:31,449 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:31,485 INFO nawa.worker: run=65e2d8ec73f4 w3 step=13 model=claude-haiku-5-5 read_seat_map {"need": 5} -> {"found": true, "legend": ["Available=available (clear)", "Selected=selected (rgb(204, 30, 45))", "Occupied=unavailable (rgb(113, 113, 122))", "House Seat=unava
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w3?s=14 HTTP/1.1" 200 OK
+2026-12-13 01:43:32,207 INFO nawa.worker: run=65e2d8ec73f4 w2 step=17 model=claude-haiku-5-5 click {"id": 13} -> Clicked [13] "9:00 PM".
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:34,135 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:34,216 INFO nawa.worker: run=65e2d8ec73f4 w2 step=17 model=claude-haiku-5-5 wait {"seconds": 2} -> Waited 2.0s.
+2026-12-13 01:43:34,240 INFO nawa.worker: run=65e2d8ec73f4 w2 step=17 model=claude-haiku-5-5 read_seat_map {"need": 5} -> {"found": true, "legend": ["Available=available (rgb(248, 248, 248))", "Reserved=unavailable (rgb(191, 199, 206))", "Selected=selected (rgb(140, 44, 155))", "Wh
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:36,215 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:36,254 INFO nawa.worker: run=65e2d8ec73f4 w3 step=14 model=claude-haiku-5-5 read_seat_map {"need": 5} -> {"found": true, "legend": ["Available=available (clear)", "Selected=selected (rgb(204, 30, 45))", "Occupied=unavailable (rgb(113, 113, 122))", "House Seat=unava
+2026-12-13 01:43:36,255 INFO nawa.worker: run=65e2d8ec73f4 w3 step=14 model=claude-haiku-5-5 record_finding {"kind": "unavailable", "summary": "Empire Jeddah Al Andalus, Avengers: Doomsday, Sat 19 Dec 2026 07:30 PM EMPIRE PREMIERE (hall 11750): no block of 5 adjacent  -> recorded
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w3?s=15 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52331 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:38,659 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:38,674 INFO nawa.worker: run=65e2d8ec73f4 w2 step=18 model=claude-haiku-5-5 look {} -> Screenshot will be attached to your next turn.
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w2?s=19 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:40,460 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:43,807 INFO nawa.worker: run=65e2d8ec73f4 w3 step=15 model=claude-haiku-5-5 goto {"url": "https://ksa.empirecinemas.com/en/seats/6/1292908/11750/194"} -> Opened https://ksa.empirecinemas.com/en/seats/6/1292908/11750/194 (HTTP 200)
+2026-12-13 01:43:43,807 INFO nawa.worker: run=65e2d8ec73f4 w3 step=15 model=claude-haiku-5-5 read_seat_map {"need": 5} -> skipped: the page changed after your previous action; re-read the new page first
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:47,441 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:47,813 INFO nawa.worker: run=65e2d8ec73f4 w1 step=9 model=claude-haiku-5-5 goto {"url": "https://ksa.voxcinemas.com/movies/avengers-doomsday?d=20261219"} -> Opened https://ksa.voxcinemas.com/movies/avengers-doomsday?d=20261219 (HTTP 200) (via another route after a technical failure)
+2026-12-13 01:43:47,813 INFO nawa.worker: run=65e2d8ec73f4 w1 step=9 model=claude-haiku-5-5 wait {"seconds": 3} -> skipped: the page changed after your previous action; re-read the new page first
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w1?s=10 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:50,629 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:51,135 INFO nawa.worker: run=65e2d8ec73f4 w3 step=16 model=claude-haiku-5-5 goto {"url": "https://ksa.empirecinemas.com/en/seats/6/1253479/11750/207"} -> Opened https://ksa.empirecinemas.com/en/seats/6/1253479/11750/207 (HTTP 200)
+2026-12-13 01:43:51,136 INFO nawa.worker: run=65e2d8ec73f4 w3 step=16 model=claude-haiku-5-5 find_text {"query": "Booking Summary"} -> Elements matching 'Booking Summary' (0):
+
+
+Text matches (1):
+10 9 8 7 6 5 4 3 2 1 D E 10 9 8 7 6 5 4 3 2 1 E F 13 12 11 10 9 8 7 6 5 4 3 2 1 F PREMIUM(35 εñÇ) G 1
+2026-12-13 01:43:51,314 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:51,341 INFO nawa.worker: run=65e2d8ec73f4 w2 step=19 model=claude-haiku-5-5 record_finding {"kind": "seats", "summary": "Muvi Mall of Arabia Jeddah, Avengers: Doomsday, Sat 19 Dec 2026: no block of 5 adjacent available seats at 2:00 PM, 5:30 PM or 9:0 -> recorded
+2026-12-13 01:43:51,341 INFO nawa.worker: run=65e2d8ec73f4 w2 step=19 model=claude-haiku-5-5 finish {"status": "partial", "summary": "Muvi, Mall of Arabia Jeddah, Sat 19 Dec 2026, Avengers: Doomsday (muvi Suites, 185.00 SAR per seat, English). Showtimes at/aft -> finished
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:53,034 INFO nawa.worker: run=65e2d8ec73f4 w1 step=10 model=claude-haiku-5-5 goto {"url": "https://ksa.voxcinemas.com/booking/0107-110629"} -> SITE UNREACHABLE (cause=protocol): Page.goto: net::ERR_HTTP2_PROTOCOL_ERROR at https://ksa.voxcinemas.com/booking/0107-110629
+2026-12-13 01:43:53,035 INFO nawa.worker: run=65e2d8ec73f4 w1 step=10 model=claude-haiku-5-5 wait {"seconds": 3} -> skipped: the page changed after your previous action; re-read the new page first
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w1?s=11 HTTP/1.1" 200 OK
+2026-12-13 01:43:53,834 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:53,886 INFO nawa.worker: run=65e2d8ec73f4 w3 step=17 model=claude-haiku-5-5 read_seat_map {"need": 5} -> {"found": true, "legend": ["Available=available (clear)", "Selected=selected (rgb(204, 30, 45))", "Occupied=unavailable (rgb(113, 113, 122))", "House Seat=unava
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w3?s=18 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:55,349 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:56,773 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:56,821 INFO nawa.worker: run=65e2d8ec73f4 w3 step=18 model=claude-haiku-5-5 read_seat_map {"need": 5} -> {"found": true, "legend": ["Available=available (clear)", "Selected=selected (rgb(204, 30, 45))", "Occupied=unavailable (rgb(113, 113, 122))", "House Seat=unava
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w3?s=19 HTTP/1.1" 200 OK
+2026-12-13 01:43:57,293 INFO nawa.worker: run=65e2d8ec73f4 w1 step=11 model=claude-haiku-5-5 fetch_page {"url": "https://ksa.voxcinemas.com/booking/0107-110629"} -> FETCHED https://ksa.voxcinemas.com/booking/0107-110629 (HTTP 200, plain retrieval)
+TEXT: You can now use the same login across all our brands | VOX Cinemas KSA 
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:43:59,423 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:43:59,471 INFO nawa.worker: run=65e2d8ec73f4 w3 step=19 model=claude-haiku-5-5 read_seat_map {"need": 5} -> {"found": true, "legend": ["Available=available (clear)", "Selected=selected (rgb(204, 30, 45))", "Occupied=unavailable (rgb(113, 113, 122))", "House Seat=unava
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w3?s=20 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:44:02,691 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:44:04,060 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:44:04,093 INFO nawa.worker: run=65e2d8ec73f4 w1 step=12 model=claude-haiku-5-5 record_finding {"kind": "screening", "summary": "Avengers: Doomsday, Sat 19 Dec 2026, Jeddah Park - Jeddah, 6:00pm, Premier, Cinema 9 (booking page order 0107-110629)", "detai -> recorded
+2026-12-13 01:44:04,093 INFO nawa.worker: run=65e2d8ec73f4 w1 step=12 model=claude-haiku-5-5 finish {"status": "partial", "summary": "VOX Cinemas KSA: Avengers: Doomsday showtimes on Sat 19 Dec 2026 at or after 18:00 were found for Jeddah Park (Premier: 6:00pm -> finished
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:44:12,134 INFO nawa.worker: run=65e2d8ec73f4 w3 step=20 model=claude-sonnet-5-5 check_seats_total {"seats": ["D7", "D8", "D9", "D10", "D11"]} -> {"requested": ["D7", "D8", "D9", "D10", "D11"], "dismissed_overlays": ["Close"], "selected_after_click": ["D7", "D8", "D9", "D10", "D11"], "selection_verified":
+INFO:     127.0.0.1:57798 - "GET /api/runs/65e2d8ec73f4/screen/w3?s=21 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:44:18,383 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+2026-12-13 01:44:18,406 INFO nawa.worker: run=65e2d8ec73f4 w3 step=21 model=claude-sonnet-5-5 record_finding {"kind": "screening", "summary": "Empire Jeddah Al Andalus, Avengers: Doomsday 2D English, Sat 19 Dec 08:45 PM-11:30 PM; 5 adjacent seats D7-D11 (Prime) availab -> recorded
+2026-12-13 01:44:18,406 INFO nawa.worker: run=65e2d8ec73f4 w3 step=21 model=claude-sonnet-5-5 finish {"status": "success", "summary": "Empire Jeddah Al Andalus, Sat 19 Dec 2026, Avengers: Doomsday (2D English): 6:00 PM has 5 adjacent seats (E4-E8, Prime) at 35  -> finished
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57798 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+2026-12-13 01:44:25,904 INFO httpx2: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 200 OK"
+INFO:     127.0.0.1:52073 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52073 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57487 - "GET /api/runs/65e2d8ec73f4/diagnostics HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51747 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51747 - "GET /static/style.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51749 - "GET /static/app.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51749 - "GET /api/conversations/nskcqay8v2/runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51751 - "GET /sw.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51747 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51751 - "GET /static/icon-192.png HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51747 - "GET /static/manifest.webmanifest HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51751 - "GET /api/greeting HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51751 - "GET /api/memory HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51751 - "GET /api/costs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51751 - "GET /api/knowledge HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51751 - "GET /api/runs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51751 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51753 - "GET /api/costs HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50516 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65277 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60535 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57117 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54919 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49672 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49672 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49672 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49672 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49672 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49672 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49672 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49672 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49672 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49672 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49672 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49672 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64336 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61119 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64336 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61030 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56775 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61030 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60169 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60491 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60169 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55970 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60435 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55970 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49949 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56310 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49949 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50767 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50767 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65045 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54429 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60120 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54429 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59051 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54109 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59051 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64394 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64394 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65422 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49349 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51053 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49349 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57168 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57168 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59910 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58734 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58734 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58591 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54653 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51520 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54653 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58050 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58050 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64494 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59673 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59673 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60358 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52190 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61208 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52190 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55510 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55510 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63172 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52192 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63172 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62632 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62571 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62632 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52333 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60828 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52333 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50639 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56886 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50639 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54689 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54689 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57995 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56179 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50078 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56179 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51166 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54568 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51166 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57080 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57080 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58271 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59594 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58271 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55209 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55209 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65471 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51751 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61605 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51751 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64877 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64877 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64025 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60045 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60045 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61760 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53557 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63747 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53557 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52583 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52583 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55532 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51456 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53695 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51456 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64084 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64084 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60813 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64775 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65264 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64775 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62730 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64151 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62730 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56425 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51341 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62762 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51341 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56990 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56990 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59688 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63031 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59401 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63031 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63957 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63957 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57356 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52040 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52040 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54366 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55169 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57270 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55169 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55994 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58768 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55994 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58275 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58275 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54713 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58174 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58174 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58416 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53356 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53356 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65259 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53975 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63385 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53975 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63510 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63510 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52246 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56855 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56855 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58860 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53861 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53861 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54568 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53864 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58652 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53864 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58933 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65339 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58933 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63747 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63747 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61220 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61220 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51839 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56813 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56708 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56813 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59049 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53941 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59049 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59561 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59561 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57241 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55166 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55166 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52134 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55116 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55116 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53727 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53276 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53276 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61818 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52497 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52497 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49916 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65233 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65233 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62066 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63105 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63105 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56721 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58362 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63011 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58362 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61664 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61664 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55667 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60786 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60786 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56107 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59447 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50858 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59447 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62335 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62335 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61613 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60554 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50878 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60554 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57147 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57265 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57147 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52828 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52828 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56442 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59142 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59961 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59142 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50299 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50299 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54247 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57558 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57558 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51930 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56199 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62175 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56199 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61242 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61242 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56552 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52817 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64455 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52817 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55378 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59864 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55378 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49918 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59604 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49918 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63142 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62038 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63142 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55318 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55318 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58663 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52835 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63385 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52835 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53407 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51434 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53407 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50197 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52489 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50197 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65197 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52448 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65197 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60991 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60991 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55163 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65430 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55985 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65430 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63565 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56373 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54078 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56373 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57934 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57934 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58111 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57491 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57491 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61359 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57052 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57052 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54768 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54177 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54177 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61395 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61151 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60475 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61151 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64701 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64701 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57353 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57353 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52340 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62308 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62308 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61677 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57979 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60423 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57979 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61510 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61510 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63386 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63386 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52724 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63388 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63388 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53274 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63846 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63846 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54137 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51416 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50060 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60010 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62561 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60010 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62643 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62643 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58894 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53593 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58894 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54318 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53239 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54318 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55392 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55392 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65458 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56172 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56172 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62017 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50930 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64101 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50930 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54750 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49346 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54750 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57790 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57790 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50075 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65133 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:65133 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50519 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55262 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55262 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60305 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60564 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50627 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60564 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64121 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52565 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64121 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55600 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49728 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55600 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49955 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61092 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49955 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57780 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60532 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57780 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60710 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54086 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60710 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51108 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64204 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51108 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53627 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55439 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49893 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55439 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55231 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55231 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63430 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49172 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49172 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52891 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58429 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50418 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58429 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54331 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54331 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51061 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50904 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55244 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50904 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61343 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61343 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54256 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54683 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56377 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58749 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58749 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54892 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50671 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49383 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50671 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53184 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53184 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53175 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58100 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60609 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58100 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52209 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52209 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:59748 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55885 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61585 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55885 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53080 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62623 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53080 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52963 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52963 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57891 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58531 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55139 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58531 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52566 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55743 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52566 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51589 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:64532 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51589 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63107 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63107 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58549 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50288 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57737 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50288 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61106 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54602 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:61106 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62887 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:52983 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:62887 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63747 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57994 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63747 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53320 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53320 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60941 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60654 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:49668 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:60654 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54023 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:53850 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:54023 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63385 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63385 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56989 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55317 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55317 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:50933 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57097 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51545 - "GET /api/takeovers HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57097 - "GET /api/takeovers HTTP/1.1" 200 OK
