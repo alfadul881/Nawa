@@ -28,6 +28,7 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 class ChatIn(BaseModel):
     conversation_id: str
     text: str
+    customer_id: str = "default"
 
 
 class AuthorizeIn(BaseModel):
@@ -35,6 +36,7 @@ class AuthorizeIn(BaseModel):
     option: dict
     request_text: str = ""
     confirm: bool = False
+    customer_id: str = "default"
 
 
 class MemoryIn(BaseModel):
@@ -73,7 +75,7 @@ async def chat(body: ChatIn):
     text = body.text.strip()
     if not text:
         raise HTTPException(400, "empty message")
-    run = Run(body.conversation_id, text)
+    run = Run(body.conversation_id, text, _cust(body.customer_id))
     RUNS[run.id] = run
     run.task = asyncio.create_task(handle_message(run, text))
     return {"run_id": run.id}
@@ -84,7 +86,7 @@ async def authorize(body: AuthorizeIn):
     # Explicit, option-specific authorization from the UI button. Chat text alone never authorizes a transaction.
     if not body.confirm:
         raise HTTPException(400, "explicit confirmation required")
-    run = Run(body.conversation_id, "authorize")
+    run = Run(body.conversation_id, "authorize", _cust(body.customer_id))
     RUNS[run.id] = run
     run.task = asyncio.create_task(handle_authorized(run, body.option, body.request_text))
     return {"run_id": run.id}
@@ -170,6 +172,7 @@ async def remote(ws: WebSocket, run_id: str):
 
 class GuidedIn(BaseModel):
     url: str
+    customer_id: str = "default"
     goal: str = ""
     provider: str = ""
     conversation_id: str = ""
@@ -188,7 +191,7 @@ async def guided_start(body: GuidedIn):
     for old in [g for g in GUIDED.values() if g.conversation_id == body.conversation_id]:
         old.close()
         GUIDED.pop(old.id, None)
-    g = GuidedBrowser(body.url, body.goal, body.provider, body.conversation_id)
+    g = GuidedBrowser(body.url, body.goal, body.provider, body.conversation_id, _cust(body.customer_id))
     try:
         await g.start()
     except Exception as e:
@@ -343,6 +346,40 @@ def runs():
 def reset(cid: str):
     CONVERSATIONS.pop(cid, None)
     return {"ok": True}
+
+
+def _cust(c: str) -> str:
+    from .profiles import check_id
+    try:
+        return check_id(c)
+    except ValueError:
+        raise HTTPException(400, "invalid customer id")
+
+
+@app.get("/api/profile/{customer_id}")
+def profile_status(customer_id: str):
+    from .profiles import status
+    return status(_cust(customer_id))
+
+
+@app.delete("/api/profile/{customer_id}")
+async def profile_revoke(customer_id: str):
+    # Customer-controlled: forget every site login/cookie Nawa kept for this customer.
+    await hub.revoke(_cust(customer_id))
+    return {"revoked": True}
+
+
+@app.on_event("startup")
+async def _profile_sealer():
+    async def loop():
+        while True:
+            await asyncio.sleep(60)
+            try:
+                busy = {r.customer_id for r in RUNS.values() if not r.done}
+                await hub.seal_idle(float(os.environ.get("NAWA_PROFILE_IDLE_S", "900")), busy)
+            except Exception as e:  # never let sealing take the server down
+                logging.getLogger("nawa").warning("profile sealing: %s", e)
+    asyncio.create_task(loop())
 
 
 @app.on_event("shutdown")

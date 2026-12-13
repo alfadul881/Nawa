@@ -179,11 +179,24 @@ class BrowserHub:
                 self._browser = await self._pw.chromium.launch(**kw)
             return self._browser
 
-    async def profile(self) -> BrowserContext:
-        """The customer's persistent browser profile (one per Nawa instance): Saudi locale and timezone, real
-        browser, cookies kept between tasks. Nothing here hides automation; sites that refuse automation are respected."""
+    # ---- customer profiles: one persistent, isolated browser profile per customer, encrypted at rest when idle ----
+    @property
+    def checkout_ctx(self):
+        ctxs = getattr(self, "ctxs", {})
+        return ctxs.get(getattr(self, "_last_customer", "default")) if ctxs else None
+
+    async def profile(self, customer: str = "default") -> BrowserContext:
+        """The customer's persistent browser profile: Saudi locale and timezone, real browser, cookies and site logins
+        kept between tasks (never shown to a model). Strictly one profile per customer; sealed (encrypted) when idle.
+        Nothing here hides automation; sites that refuse automation are respected."""
+        from . import profiles
+        customer = profiles.check_id(customer)
         async with self._lock:
-            ctx = getattr(self, "checkout_ctx", None)
+            self.ctxs = getattr(self, "ctxs", {})
+            self.last_used = getattr(self, "last_used", {})
+            self.last_used[customer] = time.time()
+            self._last_customer = customer
+            ctx = self.ctxs.get(customer)
             if ctx is not None:
                 return ctx
             self._pw = self._pw or await async_playwright().start()
@@ -199,14 +212,43 @@ class BrowserHub:
                 kw["executable_path"] = path
             elif settings.browser_channel:
                 kw["channel"] = settings.browser_channel
-            settings.profile_dir.mkdir(parents=True, exist_ok=True)
-            ctx = await self._pw.chromium.launch_persistent_context(str(settings.profile_dir.resolve()), **kw)
-            self.checkout_ctx = ctx
-            self.warm: dict[str, float] = {}
+            d = profiles.open_dir(customer)  # decrypts a sealed profile
+            ctx = await self._pw.chromium.launch_persistent_context(str(d.resolve()), **kw)
+            self.ctxs[customer] = ctx
+            self.warm = getattr(self, "warm", {})
             return ctx
 
-    async def session(self) -> "BrowserSession":
-        ctx = await self.profile()
+    async def seal_idle(self, idle_s: float, busy: set[str]) -> list[str]:
+        """Close and encrypt profiles not used for idle_s seconds (and not used by a running task)."""
+        from . import profiles
+        sealed = []
+        for cust, ctx in list(getattr(self, "ctxs", {}).items()):
+            if cust in busy or time.time() - self.last_used.get(cust, 0) < idle_s:
+                continue
+            async with self._lock:
+                self.ctxs.pop(cust, None)
+                try:
+                    await ctx.close()
+                except Exception:
+                    pass
+                profiles.seal(cust)
+                sealed.append(cust)
+        return sealed
+
+    async def revoke(self, customer: str) -> None:
+        """Customer-controlled revocation: closes the profile and deletes it (logins, cookies) everywhere."""
+        from . import profiles
+        customer = profiles.check_id(customer)
+        ctx = getattr(self, "ctxs", {}).pop(customer, None)
+        if ctx:
+            try:
+                await ctx.close()
+            except Exception:
+                pass
+        profiles.delete(customer)
+
+    async def session(self, customer: str = "default") -> "BrowserSession":
+        ctx = await self.profile(customer)
         return BrowserSession(ctx, await ctx.new_page(), shared=True)
 
     async def alt_session(self, route: str) -> "BrowserSession | None":
@@ -229,19 +271,18 @@ class BrowserHub:
             return None  # engine not installed / failed to start: try the next route
         return BrowserSession(ctx, await ctx.new_page(), shared=False)
 
-    async def checkout_session(self) -> "BrowserSession":
-        """Authorized purchases run in the same persistent profile: sites the customer logged into during an earlier
-        takeover stay logged in, and its window is the one the customer types into during takeover."""
-        return await self.session()
+    async def checkout_session(self, customer: str = "default") -> "BrowserSession":
+        """Authorized purchases run in the customer's own persistent profile: sites they logged into during an earlier
+        takeover stay logged in."""
+        return await self.session(customer)
 
     async def close(self):
-        ctx = getattr(self, "checkout_ctx", None)
-        if ctx:
+        for cust, ctx in list(getattr(self, "ctxs", {}).items()):
             try:
                 await ctx.close()
             except Exception:
                 pass
-            self.checkout_ctx = None
+        self.ctxs = {}
         fx = getattr(self, "_firefox", None)
         if fx:
             try:

@@ -10,8 +10,9 @@ from typing import Any
 
 
 class Run:
-    def __init__(self, conversation_id: str, request: str):
+    def __init__(self, conversation_id: str, request: str, customer_id: str = "default"):
         self.id = uuid.uuid4().hex[:12]
+        self.customer_id = customer_id
         self.conversation_id = conversation_id
         self.request = request
         self.events: list[dict] = []

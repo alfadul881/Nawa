@@ -1,6 +1,7 @@
 """Offline engineering tests (SYNTHETIC site + scripted fake model). They verify the mechanics:
 snapshot, actions, dynamic content, findings, events, learning, budget guard and secret protection.
 They are NOT evidence of real-world acceptance."""
+import time
 import asyncio
 import functools
 import http.server
@@ -663,3 +664,23 @@ def test_verified_automation_refusal_means_guided_not_automated():
     store.route_set("127.0.0.1", "")
     assert "127.0.0.1" in run.guided_domains
     assert not any(e["type"] == "screen" and e.get("url", "").startswith("http://127.0.0.1:59999") for e in run.events)
+
+
+def test_customer_profiles_isolated_encrypted_revocable():
+    from nawa.config import settings
+    a, b = "custaaaa1111", "custbbbb2222"
+
+    async def go():
+        ca = await hub.profile(a)
+        await ca.add_cookies([{"name": "sess", "value": "SECRET-SESSION-A", "domain": "example.com", "path": "/", "expires": time.time() + 86400}])
+        cb = await hub.profile(b)
+        assert ca is not cb and not await cb.cookies("https://example.com")  # strict isolation
+        sealed = await hub.seal_idle(0, busy={b})
+        assert sealed == [a] and (settings.profile_dir / f"{a}.sealed").exists() and not (settings.profile_dir / a).exists()
+        assert b"SECRET-SESSION-A" not in (settings.profile_dir / f"{a}.sealed").read_bytes()  # encrypted at rest
+        ca2 = await hub.profile(a)
+        assert any(c["value"] == "SECRET-SESSION-A" for c in await ca2.cookies("https://example.com"))  # continuity
+        await hub.revoke(a)
+        assert not (settings.profile_dir / a).exists() and not (settings.profile_dir / f"{a}.sealed").exists()
+        await hub.close()
+    asyncio.run(go())

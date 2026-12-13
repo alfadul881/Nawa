@@ -274,7 +274,8 @@ class Worker:
     async def run_task(self) -> WorkerResult:
         t0 = time.time()
         try:
-            self.session = await (hub.checkout_session() if self.tx else hub.session())
+            cust = getattr(self.run, "customer_id", "default")
+            self.session = await (hub.checkout_session(cust) if self.tx else hub.session(cust))
             await asyncio.wait_for(self._loop(), timeout=self.task.timeout_s or settings.worker_timeout_s)
         except asyncio.TimeoutError:
             self.res.status = "partial" if self.res.findings else "failed"

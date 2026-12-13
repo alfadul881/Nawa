@@ -5,3 +5,4 @@ playwright==1.66.0
 pydantic>=2
 python-dotenv>=1
 tzdata
+cryptography>=42

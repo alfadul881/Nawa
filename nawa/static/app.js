@@ -2,6 +2,7 @@
 const $ = (s, el = document) => el.querySelector(s);
 const chat = $('#chat');
 let cid = localStorage.getItem('nawa_cid') || newId();
+const customer = localStorage.getItem('nawa_customer') || (() => { const c = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('nawa_customer', c); return c; })();
 let currentRun = null;
 let lastRequest = '';
 
@@ -56,7 +57,7 @@ async function send(text) {
   lastRequest = text;
   addMsg('user', text);
   if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
-  const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversation_id: cid, text }) });
+  const r = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conversation_id: cid, text, customer_id: customer }) });
   if (!r.ok) { addMsg('assistant', 'Could not reach Nawa server.'); return; }
   follow((await r.json()).run_id);
 }
@@ -208,7 +209,7 @@ function openSecureBrowser(runId, ev) {
 async function startGuided(g) {
   addMsg('assistant', isAr(lastRequest) ? `أفتح لك ${g.provider} هنا. أنت تضغط وأنا أوجهك خطوة بخطوة.` : `Opening ${g.provider} here. You tap, I'll guide you step by step.`);
   const r = await fetch('/api/guided/start', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ url: g.url, provider: g.provider, goal: lastRequest, conversation_id: cid }) });
+    body: JSON.stringify({ url: g.url, provider: g.provider, goal: lastRequest, conversation_id: cid, customer_id: customer }) });
   if (!r.ok) { addMsg('assistant', 'I couldn’t open it right now.'); return; }
   const { guided_id } = await r.json();
   if (rb) rb.ws.close();
@@ -336,7 +337,7 @@ function authorize(rec) {
     $('#modal').hidden = true;
     addMsg('user', `✅ Authorized: ${rec.title} (up to ${max})`);
     const r = await fetch('/api/authorize', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ conversation_id: cid, option: rec, request_text: lastRequest, confirm: true }) });
+      body: JSON.stringify({ conversation_id: cid, option: rec, request_text: lastRequest, confirm: true, customer_id: customer }) });
     follow((await r.json()).run_id);
   };
 }
@@ -361,6 +362,7 @@ $('#btn-panel').onclick = () => { const p = $('#panel'); p.hidden = !p.hidden; i
 $('#mem-on').onchange = (e) => fetch('/api/memory/enabled/' + e.target.checked, { method: 'POST' });
 $('#mem-form').onsubmit = async (e) => { e.preventDefault(); const key = $('#mem-key').value.trim(), value = $('#mem-val').value.trim(); if (!key) return;
   await fetch('/api/memory', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, value, status: 'confirmed' }) }); $('#mem-key').value = $('#mem-val').value = ''; loadPanel(); };
+$('#forget-logins').onclick = async () => { await fetch('/api/profile/' + customer, { method: 'DELETE' }); $('#forget-logins').textContent = 'Forgotten ✓'; };
 $('#btn-new').onclick = () => { cid = newId(); chat.innerHTML = ''; greet(); };
 
 // ---- composer ----

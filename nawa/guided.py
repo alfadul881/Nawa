@@ -51,7 +51,8 @@ def _chrome_exe() -> str:
 
 
 class GuidedBrowser:
-    def __init__(self, url: str, goal: str, provider: str = "", conversation_id: str = ""):
+    def __init__(self, url: str, goal: str, provider: str = "", conversation_id: str = "", customer_id: str = "default"):
+        self.customer_id = customer_id
         self.id = uuid.uuid4().hex[:12]
         self.url, self.goal, self.provider, self.conversation_id = url, goal, provider, conversation_id
         self.proc: subprocess.Popen | None = None
@@ -69,7 +70,8 @@ class GuidedBrowser:
     async def start(self, extra_args: list[str] | None = None):
         import websockets
         port = _free_port()
-        prof = settings.profile_dir.parent / "guided-profile"
+        from .profiles import check_id
+        prof = settings.profile_dir / f"{check_id(self.customer_id)}-guided"
         prof.mkdir(parents=True, exist_ok=True)
         args = [_chrome_exe(), f"--user-data-dir={prof.resolve()}", f"--remote-debugging-port={port}",
                 "--no-first-run", "--no-default-browser-check", "--window-size=1280,900", "--lang=en-US"]
