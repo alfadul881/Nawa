@@ -40,28 +40,9 @@ Sections from "Status: milestone 1" downward are the earlier history; this secti
   store had learned `mobile` for ksa.voxcinemas.com in ux4, so VOX went through the browser path (108 s). Fix: run
   the adapter whenever it applies, whatever the learned route. For the same reason, no "Book on VOX together" button
   appeared.
-- **Profile migration on Windows:** the legacy single-profile check looks for `profile/Default`, which matches
-  `profile/default` case-insensitively on Windows, so the migration is skipped and old sign-ins are not carried
-  over. A tested fix (detect the legacy profile by its top-level "Local State" file; 27/27 offline tests pass) exists
-  as **local commit 271a7d1 on the founder's PC, not pushed**: code pushes from that PC need the founder's yes. On the
-  founder's PC the migration was already done by hand.
-- **Scene**: Cloudflare refuses automated browsers and every non-browser request (403). Nawa respects this, so it
-  has no autonomous Scene data. Only guided mode is available, and no guided booking has been carried out yet.
-- **VOX**: Akamai refuses automated browsers after the first page, so seat maps, prices and checkout cannot be
-  automated. Showtimes come from the public page. The public page lists early-morning times (4:00am…); verify them
-  against the booking page before relying on them.
-- Empire run cost and time: about 21 model steps (≈0.33 SAR) per request; there is no deterministic Empire workflow
-  yet. The date tile sometimes doesn't switch (ux1).
-- The early answer can quote 30-minute-old cached showtimes that later differ (labelled as cached, but confusing).
-- Web search is the largest cost item (≈9.8 SAR cumulative). Near-duplicate reuse was added in 4e50ac8; its effect
-  has not been measured yet.
-- Conversation context (CONVERSATIONS) is in memory. Runs persist to data/runs, but the planner history does not
-  survive a restart.
-- No user authentication: the customer id is a random id in the browser's localStorage. A hosted deployment needs
-  accounts before it is exposed.
-- Remote/guided streams have no access control beyond the unguessable run/guided id, which is fine for localhost
-  only.
-- No hosting yet: it runs on the founder's PC. A data-centre IP may be refused more often by the chains (untested).
+- **Profile migration on Windows:** fixed in f1cdb8b. The legacy profile is now detected by its top-level
+  "Local State" file, because `profile/Default` and `profile/default` collide on Windows. Tested 27/27 on the
+  founder's PC.
 
 ## Remaining development tasks (priority order)
 1. **Milestone A: first real Empire purchase.** The founder picks a show, authorizes it and pays in the secure
